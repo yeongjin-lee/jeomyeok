@@ -36,13 +36,27 @@ button:disabled{opacity:.5;cursor:default}
 /* 시작 화면 */
 .hero{background:var(--panel);border-bottom:1px solid var(--line);padding:40px clamp(16px,4vw,40px)}
 .wrap{max-width:960px;margin:0 auto}
-.hero h1{font-size:30px}
-.hero p{margin-top:8px;max-width:60ch;font-size:16px;color:var(--mute)}
+.hero h1{font-size:20px}
+.hero .lead{max-width:none;margin-top:12px;font-size:clamp(22px,3vw,29px);font-weight:700;line-height:1.4;color:var(--ink)}
+#start{word-break:keep-all;overflow-wrap:break-word}
+.hero p{margin-top:8px;max-width:760px;font-size:16px;color:var(--mute)}
 .smain{padding:0 clamp(16px,4vw,40px)}
-.steps{list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:0;padding:24px 0}
-.steps li{border-top:2px solid var(--g);padding-top:10px}
-.steps b{display:block;font-size:15px}
-.steps span{color:var(--mute)}
+.flow{padding:24px 0 28px}
+.flow h2{font-size:18px;margin-bottom:12px}
+.steps{--gap:30px;list-style:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.8fr) minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto;gap:0 var(--gap);margin:0;padding:0}
+.steps>li{display:grid;grid-row:span 2;grid-template-rows:subgrid}
+.stp{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px;display:grid;gap:4px;align-content:start}
+.stp b{display:flex;gap:8px;align-items:center;font-size:15px}
+.stp i{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:12px;line-height:1;background:var(--mute);color:var(--panel)}
+.stp>span{color:var(--mute)}
+.steps li+li .stp::before{content:"→";content:"→" / "";position:absolute;right:calc(100% + 1px);top:50%;width:var(--gap);translate:0 -50%;text-align:center;font-size:18px;line-height:1;color:var(--mute)}
+.stp.us{background:var(--gs);border:2px solid var(--g);padding:13px}
+.stp.us i{background:var(--g);color:#fff}
+.stp.us>span{color:var(--ink)}
+.stp .badge{justify-self:start;margin-top:6px;padding:2px 8px;border-radius:4px;background:var(--g);color:#fff;font-size:12px;font-weight:700}
+.does{list-style:disc;margin:10px 0 0;padding:0 0 0 18px;display:grid;gap:4px;align-content:start}
+.does li::marker{color:var(--g)}
+.src{padding:0 0 28px;font-size:12px;color:var(--mute)}
 .ways{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;padding-bottom:40px}
 .way{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:20px;display:flex;flex-direction:column;gap:12px}
 .way h2{font-size:18px}
@@ -54,7 +68,12 @@ button:disabled{opacity:.5;cursor:default}
 .way .err:empty{display:none}
 .back{padding:0 0 20px}
 .back p{margin:0 0 8px}
-@media(max-width:700px){.steps,.ways{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:860px){
+.steps{grid-template-columns:minmax(0,1fr);grid-template-rows:none;row-gap:var(--gap)}
+.steps>li{display:block}
+.steps li+li .stp::before{content:"↓";content:"↓" / "";right:auto;left:0;top:auto;bottom:calc(100% + 1px);width:100%;height:var(--gap);line-height:var(--gap);translate:none}
+}
+@media(max-width:700px){.ways{grid-template-columns:minmax(0,1fr)}}
 
 /* 작업 화면 틀 */
 html{scroll-padding:calc(var(--top,0px) + 60px) 0 calc(var(--dock,0px) + 70px)}
@@ -296,31 +315,36 @@ html{scroll-padding:0}
 </head>
 <body>
 
-<div id="boot" class="hero" hidden><div class="wrap"><h1>점역 도우미</h1><p role="status">claude.ai 연결을 확인하고 있어요…</p></div></div>
+<div id="boot" class="hero" hidden><div class="wrap"><h1>점역 도우미</h1><p role="status">claude.ai 연결을 확인하고 있습니다…</p></div></div>
 <div id="start">
   <header class="hero"><div class="wrap">
     <h1 id="startTitle" tabindex="-1">점역 도우미</h1>
-    <p>수학 문제집 스캔본의 수식과 그래프를 AI가 읽어 점역 초안을 만들고, 정답 누설과 추정을 표시해 점역사가 검수하는 도구</p>
+    <p class="lead">시각장애 학생은 수학 문제집 한 권을 받기 위해 평균 5.1개월을 기다립니다.</p>
+    <p>수식과 그래프는 점역 프로그램이 자동으로 바꾸지 못해, 점역·교정사가 하나하나 직접 입력하기 때문입니다. 점역 도우미는 이 단계를 AI로 돕습니다.</p>
   </div></header>
   <main class="smain"><div class="wrap">
-    <ol class="steps" aria-label="사용 3단계">
-      <li><b>1. 올리기</b><span>문제집 PDF나 이미지를 올려요.</span></li>
-      <li><b>2. AI 분석</b><span>수식과 그래프를 읽어 문항별 초안을 만들어요.</span></li>
-      <li><b>3. 검토 후 점역용 파일</b><span>표시된 문장을 검토하고 파일로 저장해요.</span></li>
-    </ol>
+    <section class="flow" aria-labelledby="flowHead"><h2 id="flowHead">점역 과정 4단계</h2>
+    <ol class="steps" role="list" aria-labelledby="flowHead">
+      <li><div class="stp"><b><i>1</i>원본 확보</b><span>문제집 스캔</span></div></li>
+      <li><div class="stp us"><b><i>2</i>원문 입력</b><span>글자 입력, 수식 정리, 그래프 설명 작성</span><strong class="badge">점역 도우미가 돕는 단계 · 가장 오래 걸리는 단계</strong></div>
+        <ul class="does"><li>수식을 점역 프로그램이 읽는 LaTeX로 정리합니다</li><li>그래프는 정답을 알려 주지 않는 설명으로 작성합니다</li><li>점역사는 표시된 부분만 검토하면 됩니다</li></ul></li>
+      <li><div class="stp"><b><i>3</i>점자 변환</b><span>점역 프로그램 점사랑</span></div></li>
+      <li><div class="stp"><b><i>4</i>교정·제작</b><span>점역·교정사 검토 후 점자책</span></div></li>
+    </ol></section>
     <div class="back" id="backBox" hidden><p id="backMsg"></p><button type="button" id="resume">작업 화면으로 돌아가기</button></div>
     <div class="ways">
       <section class="way" aria-labelledby="wayKey"><h2 id="wayKey">내 문제집 분석하기</h2>
         <label for="apiKey">Anthropic API 키<input id="apiKey" type="password" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="sk-ant-…" aria-describedby="keyNote keyErr" data-1p-ignore data-lpignore="true"></label>
-        <p id="keyNote"><strong>키는 이 화면에서만 쓰이고 저장되지 않아요.</strong> 분석할 때 페이지 이미지가 Anthropic으로 전송되고, 요금은 이 키의 계정에 청구돼요.</p>
-        <p>문제집이 없으면 작업 화면에서 '테스트 문제지로 해 보기'를 눌러 보세요</p>
+        <p id="keyNote"><strong>키는 이 화면에서만 쓰이고 저장되지 않습니다.</strong> 분석할 때 페이지 이미지가 Anthropic으로 전송되고, 요금은 이 키의 계정에 청구됩니다.</p>
+        <p>문제집이 없으면 작업 화면에서 '테스트 문제지로 해 보기'를 누르면 됩니다.</p>
         <p class="err" id="keyErr" role="alert"></p>
         <button type="button" class="pri" id="goKey">API 키로 시작하기</button></section>
       <section class="way" aria-labelledby="wayDemo"><h2 id="wayDemo">먼저 구경하기</h2>
-        <p>키 없이 그래프 문항과 수식 문항의 예시 결과를 볼 수 있어요. 문장을 고치고 승인해서 점역용 파일까지 만들어 보세요.</p>
+        <p>키 없이 그래프 문항과 수식 문항의 예시 결과를 볼 수 있습니다. 문장을 고치고 승인해서 점역용 파일까지 만들어 볼 수 있습니다.</p>
         <p class="err" id="demoErr" role="alert"></p>
         <button type="button" id="goDemo">예시로 둘러보기</button></section>
     </div>
+    <p class="src">출처: 행복나눔재단(2026), 국립국어원 점사랑</p>
   </div></main>
 </div>
 <script>if(self.claude?.use){document.getElementById('start').hidden=true;document.getElementById('boot').hidden=false}</script>
@@ -898,15 +922,15 @@ async function enterWork(m,key=''){mode=lastMode=m;apiKey=key;const no=noAI();$(
   $('sampleNote').textContent=no?'직접 만든 문제로 미리 준비한 예시 결과예요. 문장을 고치거나 승인하고, 맨 아래 "파일 만들기"도 눌러 보세요.':'아래는 예시 문항에 대한 예시 결과예요. 문제집 페이지를 올리고 "이 페이지 분석" 또는 "전체 페이지 분석"을 누르면 새로 만들어져요.';
   setPanel('setPanel',isDemo&&m!=='demo');setBand();scrollTo(0,0);if(isDemo)await loadDemo('');updateFinal();status(!isDemo?'작업하던 내용이에요. 이어서 하세요.':no?'예시 결과를 둘러보세요.':'문제집 PDF나 이미지를 올려 주세요.');$('appTitle').focus({preventScroll:true})}
 function showStart(focusKey){cancelPick();demoWarned=false;mode='start';apiKey='';$('apiKey').value='';$('keyErr').textContent=$('demoErr').textContent='';$('boot').hidden=$('app').hidden=true;$('start').hidden=false;
-  const back=!isDemo||lastMode==='claude';$('backBox').hidden=!back;$('backMsg').textContent=isDemo?'claude.ai에 연결되어 있어서 키 없이 분석할 수 있어요.':`작업하던 "${$('docTitle').value.trim()||docName}"이(가) 남아 있어요. ${lastMode==='claude'?'':'키는 지웠으니 이어서 분석하려면 다시 넣어 주세요. '}새로고침하면 사라져요.`;
+  const back=!isDemo||lastMode==='claude';$('backBox').hidden=!back;$('backMsg').textContent=isDemo?'claude.ai에 연결되어 있어서 키 없이 분석할 수 있습니다.':`작업하던 "${$('docTitle').value.trim()||docName}"이(가) 남아 있습니다. ${lastMode==='claude'?'':'키는 지웠으니 이어서 분석하려면 다시 넣어 주십시오. '}새로고침하면 사라집니다.`;
   scrollTo(0,0);if(focusKey)$('apiKey').focus();else if(lastMode)$('startTitle').focus({preventScroll:true})}
 $('home').addEventListener('click',()=>{if(!busy)showStart()});
 $('bandKey').addEventListener('click',()=>{if(!busy)showStart(true)});
 $('resume').addEventListener('click',()=>enterWork(lastMode==='claude'?'claude':'api'));
-$('goKey').addEventListener('click',()=>{const k=$('apiKey').value.trim();if(!k||/[^\x21-\x7e]/.test(k)){$('keyErr').textContent=k?'키에 한글이나 빈칸이 섞여 있어요. 다시 복사해 붙여 넣어 주세요.':'API 키를 넣어 주세요.';$('apiKey').focus();return}$('apiKey').value='';enterWork('api',k)});
+$('goKey').addEventListener('click',()=>{const k=$('apiKey').value.trim();if(!k||/[^\x21-\x7e]/.test(k)){$('keyErr').textContent=k?'키에 한글이나 빈칸이 섞여 있습니다. 다시 복사해 붙여 넣어 주십시오.':'API 키를 넣어 주십시오.';$('apiKey').focus();return}$('apiKey').value='';enterWork('api',k)});
 $('apiKey').addEventListener('keydown',ev=>{if(ev.key==='Enter'&&!ev.isComposing){ev.preventDefault();$('goKey').click()}});
 let demoWarned=false;
-$('goDemo').addEventListener('click',()=>{if(!isDemo&&!demoWarned){demoWarned=true;$('demoErr').textContent='예시를 열면 작업하던 내용이 사라져요. 그래도 열려면 한 번 더 눌러 주세요.';return}demoWarned=false;isDemo=true;enterWork('demo')});
+$('goDemo').addEventListener('click',()=>{if(!isDemo&&!demoWarned){demoWarned=true;$('demoErr').textContent='예시를 열면 작업하던 내용이 사라집니다. 그래도 열려면 한 번 더 눌러 주십시오.';return}demoWarned=false;isDemo=true;enterWork('demo')});
 // claude.ai 안에서 AI가 연결되면 시작 화면을 건너뛴다. 늦게 연결돼도 아직 아무것도 하지 않았으면 넘어간다.
 async function boot(){if(!window.claude?.use){showStart();return}const s=sampleNs();const fast=await Promise.race([s,new Promise(r=>setTimeout(()=>r(null),4000))]);if(fast){enterWork('claude');return}
   showStart();if(await s&&mode==='start'&&!lastMode&&!$('apiKey').value)enterWork('claude')}
