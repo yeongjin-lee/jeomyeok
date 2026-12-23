@@ -57,7 +57,9 @@ button:disabled{opacity:.5;cursor:default}
 @media(max-width:700px){.steps,.ways{grid-template-columns:minmax(0,1fr)}}
 
 /* 작업 화면 틀 */
-#app{display:flex;flex-direction:column;height:100dvh}
+html{scroll-padding:calc(var(--top,0px) + 60px) 0 calc(var(--dock,0px) + 70px)}
+#app{display:flex;flex-direction:column;min-height:100dvh}
+.topbar{position:sticky;top:0;z-index:10}
 .bar{display:flex;align-items:center;gap:8px 16px;padding:7px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
 .crumb{display:flex;align-items:baseline;gap:8px;flex:1;white-space:nowrap}
 .crumb h1{font-size:15px;flex:none}
@@ -72,7 +74,7 @@ button[aria-expanded=true]{background:var(--gs);border-color:var(--g);color:var(
 .band.ask{outline:2px solid var(--yi);outline-offset:-2px;font-weight:700}
 .status{padding:4px 16px;font-size:13px;color:var(--mute);background:var(--panel);border-bottom:1px solid var(--line)}
 .status:empty{padding:0;border:0}
-.ctl{background:var(--panel);border-bottom:1px solid var(--line);padding:14px 16px;display:grid;gap:14px;overflow:auto;flex:none;max-height:46dvh}
+.ctl{background:var(--panel);border-bottom:1px solid var(--line);padding:14px 16px;display:grid;gap:14px}
 .ctl .line{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
 .ctl .fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .ctl .fields label{display:grid;gap:4px;align-content:start;font-size:13px;color:var(--mute);font-weight:500}
@@ -86,7 +88,9 @@ button[aria-expanded=true]{background:var(--gs);border-color:var(--g);color:var(
 .file input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
 .file:has(input:disabled){opacity:.5}
 .file:focus-within{outline:2px solid var(--g);outline-offset:2px}
-.work{flex:1;min-height:0;display:grid;grid-template-columns:220px minmax(0,1fr) minmax(420px,1.05fr);grid-template-rows:minmax(0,1fr)}
+.work{flex:1;align-items:start;display:grid;grid-template-columns:220px minmax(0,1fr) minmax(420px,1.05fr);}
+/* 두 칸은 화면에 붙어 있고, 내용이 남은 높이보다 길 때만 그 칸 안에서 스크롤된다 */
+.side,.page{position:sticky;top:var(--top,0px);height:calc(100dvh - var(--top,0px) - var(--dock,0px))}
 
 /* 왼쪽: 문항 목록 */
 .side{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
@@ -131,22 +135,27 @@ button[aria-expanded=true]{background:var(--gs);border-color:var(--g);color:var(
 .bx.cur{border:2px solid #2563EB}
 .bx span{position:absolute;right:-2px;bottom:100%;background:#2563EB;color:#fff;font-size:12px;font-weight:700;line-height:18px;padding:0 7px;border-radius:3px 3px 0 0;white-space:nowrap}
 .bx:not(.cur) span{background:#1A7F37}
+.bx.hit{animation:hit .9s}
+@keyframes hit{0%,60%{background:rgb(37 99 235/.28)}100%{background:transparent}}
 .sel{position:absolute;border:2px solid var(--g);background:rgb(37 99 235/.15);pointer-events:none}
 .picking .boxes{display:none}
-.picking canvas{width:auto;max-width:100%;max-height:calc(100dvh - 250px);margin:0 auto;cursor:crosshair;touch-action:none}
+.picking canvas{width:auto;max-width:100%;max-height:calc(100dvh - var(--top,0px) - var(--dock,0px) - 130px);margin:0 auto;cursor:crosshair;touch-action:none}
 .pickmsg{padding:6px 12px;font-size:13px;font-weight:500;color:var(--gt);background:var(--gs)}
 
 /* 오른쪽: 검토 */
-.panel{background:var(--panel);display:flex;flex-direction:column;min-height:0}
-.pscroll{position:relative;flex:1;overflow:auto;min-height:0;padding:0 18px 20px}
+.panel{background:var(--panel);display:flex;flex-direction:column;align-self:stretch}
+.pscroll{position:relative;flex:1;padding:0 18px 20px}
 .savednote,.sample{font-size:12.5px;color:var(--mute);padding:10px 0 0}
 .savednote{color:var(--yi);font-weight:500}
-.qh{position:sticky;top:var(--stick,0px);z-index:3;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;justify-content:space-between;background:var(--panel);margin:0 -18px;padding:12px 18px 8px}
+.qh{position:sticky;top:var(--top,0px);z-index:3;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;justify-content:space-between;background:var(--panel);margin:0 -18px;padding:12px 18px 8px}
 .qh h2{font-size:22px;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
 .tagb{font-size:12px;font-weight:500;line-height:20px;padding:0 7px;border-radius:4px;background:light-dark(#ECEEF1,#2b3138);color:var(--mute)}
 .found{font-size:12.5px;color:var(--mute)}
 .stem{font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.crop{display:block;max-width:100%;max-height:140px;background:#fff;border:1px solid var(--line);border-radius:6px;margin:8px 0}
+.cropb{display:block;width:100%;padding:0;border:0;background:none;border-radius:6px}
+.q>.cropb{margin:8px 0}
+.crop{display:block;width:100%;height:auto;max-height:360px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:6px}
+.cropb:hover .crop{border-color:var(--mute)}
 .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .q>.row{margin:8px 0 0;font-size:13px}
 .num{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mute)}
@@ -196,7 +205,7 @@ button[aria-expanded=true]{background:var(--gs);border-color:var(--g);color:var(
 .cell{flex:1;border:1px solid var(--line);border-radius:6px;min-height:64px;padding:6px 10px;display:grid;align-content:center;background:var(--panel)}
 .cell.org{background:#fff}
 .cell.got{border-color:var(--gl)}
-.fcrop{display:block;max-width:100%;max-height:110px;margin:0 auto}
+.fcrop{display:block;max-width:100%;max-height:160px;margin:0 auto}
 .mathv{overflow-x:auto;overflow-y:hidden;padding:.3em 0;font-size:18px}
 .mathv math{font-family:"Cambria Math","STIX Two Math","Latin Modern Math",math}
 .fr{display:grid;grid-template-columns:52px minmax(0,1fr);gap:0 10px;align-items:start}
@@ -215,7 +224,7 @@ button[aria-expanded=true]{background:var(--gs);border-color:var(--g);color:var(
 .empty{border:1px dashed var(--bd);border-radius:6px;padding:18px;color:var(--mute);margin-top:14px}
 #out:empty::before{content:"이 쪽의 분석 결과가 여기에 나와요.";display:block;padding:18px 0;color:var(--mute)}
 .empty strong{color:var(--ok)}
-.rbar{border-top:1px solid var(--line);background:var(--panel);padding:8px 18px;display:grid;gap:8px}
+.rbar{position:sticky;bottom:var(--dock,0px);z-index:5;border-top:1px solid var(--line);background:var(--panel);padding:8px 18px;display:grid;gap:8px}
 .rbar .rr{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .rbar .rr button{min-height:40px}
 .rbar #rcount{flex:1;font-size:13px;color:var(--mute)}
@@ -223,14 +232,14 @@ button[aria-expanded=true]{background:var(--gs);border-color:var(--g);color:var(
 #qNext::after{content:" ›";content:" ›" / ""}
 
 /* 아래: 미리보기와 내보내기 */
-.preview{background:var(--panel);border-top:1px solid var(--line);padding:12px 16px;overflow:auto;flex:none;max-height:48dvh;display:grid;gap:8px}
+.preview{background:var(--panel);border-top:1px solid var(--line);padding:12px 16px;display:grid;gap:8px}
 .preview h2{font-size:14px}
 .preview .phead{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
 .preview textarea{width:100%;min-height:150px;resize:vertical}
 .pending{color:var(--yi);font-weight:500;font-size:13px}
 .dev{border-top:1px solid var(--line);padding-top:8px}
 .dev button{font-size:12px;color:var(--mute);padding:0 8px}
-.dock{background:var(--panel);border-top:1px solid var(--line);padding:7px 16px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.dock{position:sticky;bottom:0;z-index:9;background:var(--panel);border-top:1px solid var(--line);padding:7px 16px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
 .dock strong{font-size:14px}
 .dock>button{min-height:40px}
 .dock #fmtNote{flex:1 1 200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -246,14 +255,12 @@ button[aria-expanded=true]{background:var(--gs);border-color:var(--g);color:var(
 
 /* 좁거나 낮은 화면: 세로로 쌓기 */
 @media(max-width:1099px),(max-height:559px){
-#app{height:auto;min-height:100dvh;--stick:var(--band,0px)}
-.band{position:sticky;top:0;z-index:5}
-.ctl,.preview{max-height:none}
+html{scroll-padding:0}
+.topbar,.side,.page,.qh,.rbar,.dock{position:static}
+.side,.page{height:auto}
 .work{grid-template-columns:minmax(0,1fr);grid-template-rows:none}
 .side,.page{border-right:0;border-bottom:1px solid var(--line)}
-.plist{max-height:38dvh}
-.pscroll,.stage{overflow:visible}
-.rbar{position:sticky;bottom:0;z-index:4}
+.plist,.stage{overflow:visible}
 .picking canvas{max-height:calc(100dvh - 150px)}
 .ctl .fields{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
@@ -297,11 +304,14 @@ button[aria-expanded=true]{background:var(--gs);border-color:var(--g);color:var(
 <script>if(self.claude?.use){document.getElementById('start').hidden=true;document.getElementById('boot').hidden=false}</script>
 
 <div id="app" hidden>
+<div class="topbar" id="topbar">
 <header class="bar">
   <div class="crumb"><h1 id="appTitle" tabindex="-1">점역 도우미</h1><span id="barName"></span><span id="barPage"></span></div>
   <div class="bact"><button type="button" id="setBtn" aria-expanded="false" aria-controls="setPanel">분석 설정</button><button type="button" class="pri" id="runAll">전체 페이지 분석</button><button type="button" id="home">처음 화면</button></div>
 </header>
 <div class="band" id="band" hidden><strong id="bandName">예시 모드</strong><span id="bandMsg" role="status"></span><button type="button" id="bandKey">API 키 넣기</button></div>
+<div class="status" id="status" aria-live="polite" aria-atomic="true"></div>
+</div>
 <section class="ctl" id="setPanel" aria-label="분석 설정" hidden>
   <div class="line">
     <span class="file"><button type="button" tabindex="-1">문제집 PDF·이미지 올리기</button><input id="file" type="file" accept="application/pdf,image/*" aria-label="문제집 PDF 또는 이미지 올리기"></span>
@@ -328,7 +338,6 @@ button[aria-expanded=true]{background:var(--gs);border-color:var(--g);color:var(
   </div>
   <div class="line"><button type="button" class="pri" id="run">이 페이지 분석</button><button type="button" id="cmp">일반 AI 설명과 비교</button></div>
 </section>
-<div class="status" id="status" aria-live="polite" aria-atomic="true"></div>
 
 <main class="work">
   <nav class="side" aria-label="문항 목록">
@@ -365,7 +374,7 @@ button[aria-expanded=true]{background:var(--gs);border-color:var(--g);color:var(
   <div id="fileBox" hidden><p class="note" id="fileHow"></p><textarea id="fileSrc" aria-label="파일 내용" readonly></textarea><div class="row"><button type="button" id="copyFile">내용 복사</button><span class="note" id="copyFileMsg" aria-live="polite"></span></div></div>
   <div class="row dev"><button type="button" id="saveJson">분석 결과 저장(JSON)</button><span class="note" id="jsonMsg" aria-live="polite"></span></div>
 </section>
-<footer class="dock" aria-label="내보내기">
+<footer class="dock" id="dock" aria-label="내보내기">
   <p id="fileMsg" aria-live="polite"></p>
   <strong>내보내기</strong>
   <div class="seg" id="fmtSeg" role="radiogroup" aria-label="내보낼 형식" aria-describedby="fmtNote"><label for="fmtTxt"><input type="radio" name="fmt" id="fmtTxt" value="txt" checked>텍스트</label><label for="fmtDocx"><input type="radio" name="fmt" id="fmtDocx" value="docx">워드</label><label for="fmtHtml"><input type="radio" name="fmt" id="fmtHtml" value="html">HTML</label></div>
@@ -424,7 +433,7 @@ function setBusy(v){busy=v;['run','runAll','cmp','file','demo','sheetOpen','shee
 function key(){return pdf?pageNo:'img'}
 
 async function renderPdfPage(n){const pg=await pdf.getPage(n);const v0=pg.getViewport({scale:1});const scale=Math.min(2,1600/Math.max(v0.width,v0.height));const v=pg.getViewport({scale});cv.width=Math.round(v.width);cv.height=Math.round(v.height);ctx.fillStyle='#fff';ctx.fillRect(0,0,cv.width,cv.height);await pg.render({canvasContext:ctx,viewport:v}).promise;$('pinfo').textContent=`원본 ${n} / ${pageCount}쪽`}
-async function show(n){cancelPick();pageNo=n;await renderPdfPage(n);result=results[n]||null;if(result)result.cur=null;$('cmpOut').replaceChildren();if(result)render();else{$('out').replaceChildren();$('sum').replaceChildren();updateFinal()}drawList();$('pscroll').scrollTop=0;seeBox()}
+async function show(n){cancelPick();pageNo=n;await renderPdfPage(n);result=results[n]||null;if(result)result.cur=null;$('cmpOut').replaceChildren();if(result)render();else{$('out').replaceChildren();$('sum').replaceChildren();updateFinal()}drawList();toTop();seeBox()}
 
 function drawList(){drawTabs()}
 
@@ -580,7 +589,7 @@ $('runAll').addEventListener('click',async()=>{if(busy||needKey())return;setPane
     status(stopped||`전체 분석 완료: 그림이 있는 페이지 ${fig}쪽, 그림 없는 페이지 ${none}쪽${fail?`, 실패 ${fail}쪽`:''}. 페이지 버튼을 눌러 결과를 보세요.`)}
   finally{setBusy(false);await show(start)}});
 
-$('cmp').addEventListener('click',async()=>{if(busy||needKey())return;setPanel('setPanel',false);$('pscroll').scrollTop=0;const box=$('cmpOut');const showCmp=(t,label)=>{box.replaceChildren();const d=el('div','cmpbox');d.append(el('h3',null,'일반 AI 설명 (규칙 없이 요청)'),el('p',null,t),el('p','prompt','사용한 요청문: "'+PLAIN_PROMPT+'"'+(label?' · '+label:'')),el('p','note','같은 AI에 규칙 없이 짧게 물어본 결과예요. 아래 점역 도우미 결과와 비교해 보세요.'));box.append(d)};
+$('cmp').addEventListener('click',async()=>{if(busy||needKey())return;setPanel('setPanel',false);toTop();const box=$('cmpOut');const showCmp=(t,label)=>{box.replaceChildren();const d=el('div','cmpbox');d.append(el('h3',null,'일반 AI 설명 (규칙 없이 요청)'),el('p',null,t),el('p','prompt','사용한 요청문: "'+PLAIN_PROMPT+'"'+(label?' · '+label:'')),el('p','note','같은 AI에 규칙 없이 짧게 물어본 결과예요. 아래 점역 도우미 결과와 비교해 보세요.'));box.append(d)};
   setBusy(true);status('같은 페이지를 규칙 없이 AI에 물어보는 중이에요…');
   try{showCmp(await ask(PLAIN_PROMPT,await pageBlob(),false),'');status('비교 설명을 만들었어요.')}catch(err){status('비교 설명을 만들지 못했어요: '+errMsg(err))}finally{setBusy(false)}});
 
@@ -603,10 +612,10 @@ function cropRect(b,g){const px=Math.max(.025,.06*Math.max(b.w,b.h)),py=.008,own
     if(own[a]<o[a]){const least=own[a]+(own[z]-own[a])*.3;r[z]=Math.min(r[z],keep||o[a]<least?Math.max(o[a],own[z]):o[a])}else if(own[a]>o[a])r[a]=Math.max(r[a],Math.min(o[z],own[a]))});return r}
 function cropCanvas(b,label,g){const r=cropRect(b,g),x0=Math.ceil(r.x0*cv.width),y0=Math.ceil(r.y0*cv.height),x1=Math.floor(r.x1*cv.width),y1=Math.floor(r.y1*cv.height);return cutCanvas(x0,y0,x1,y1,label)}
 // 수식만 잘라 낸 그림. 위치를 모르면 문항 전체를 쓴다
-function mathCrop(e,g){const f=e.formulaRegion,b=unionBox(g),p=.006;let c=null;if(f)c=cutCanvas(Math.floor(Math.max(0,f.x-p)*cv.width),Math.floor(Math.max(0,f.y-p)*cv.height),Math.ceil(Math.min(1,f.x+f.w+p)*cv.width),Math.ceil(Math.min(1,f.y+f.h+p)*cv.height),'수식');else if(b)c=cropCanvas(b,'수식이 든 문항',g);if(c)c.className='fcrop';return c}
+function mathCrop(e,g){const f=e.formulaRegion,b=unionBox(g),p=.006;let c=null;if(f)c=cutCanvas(Math.floor(Math.max(0,f.x-p)*cv.width),Math.floor(Math.max(0,f.y-p)*cv.height),Math.ceil(Math.min(1,f.x+f.w+p)*cv.width),Math.ceil(Math.min(1,f.y+f.h+p)*cv.height),'수식');else if(b)c=cropCanvas(b,'수식이 든 문항',g);if(!c)return null;c.className='fcrop';return cropBtn(c)}
 function cutCanvas(x0,y0,x1,y1,label){const c=el('canvas','crop');c.width=Math.max(1,x1-x0);c.height=Math.max(1,y1-y0);c.getContext('2d').drawImage(cv,x0,y0,x1-x0,y1-y0,0,0,c.width,c.height);c.setAttribute('role','img');c.setAttribute('aria-label',label+' 원본 영역');return c}
 function groupBox(g){const q=g[0].question,name=q?qLabel(q)+' 문항':'문항 번호 없음',sec=el('section','q'),stem=g.find(e=>e.stem)?.stem,b=unionBox(g);sec.setAttribute('aria-label',name);const h2=el('h2',null,name),notes=qNotes(g);h2.tabIndex=-1;sec._g=g;notes.forEach(x=>h2.append(el('span','sr',' · '),el('span','tagb',x)));const found=['fig','math','table'].map(k=>[k,g.filter(e=>kindOf(e)===k).length]).filter(x=>x[1]).map(([k,n])=>`${KINDS[k]} ${n}`).join(' · '),sp=el('p','stem',stem?'발문: '+stem+' …':'발문 정보 없음');if(stem)sp.title=stem;const head=el('div','qh');head.append(h2);if(found)head.append(el('p','found',found));sec.append(head,sp);
-  sec.append(b?cropCanvas(b,name,g):el('p','note','문항 영역을 찾지 못했어요. "영역 다시 지정"을 눌러 직접 지정해 주세요.'));
+  sec.append(b?cropBtn(cropCanvas(b,name,g)):el('p','note','문항 영역을 찾지 못했어요. "영역 다시 지정"을 눌러 직접 지정해 주세요.'));
   const row=el('div','row'),p=el('button','lk pickBtn','영역 다시 지정');p.type='button';p._els=g;p.addEventListener('click',()=>{if(busy)return;if(pick?.btn===p){cancelPick();status('영역 지정을 취소했어요.')}else startPick(g,name,p)});const a=el('button','lk','문장 직접 추가');a.type='button';a.addEventListener('click',()=>{if(!busy)addOwn(g)});row.append(numEditor(g,'문항 번호'),p,a);sec.append(row);return sec}
 let pick=null;
 function drawSel(b){const s=$('sel');s.hidden=!b;if(b){s.style.left=cv.offsetLeft+b.x*cv.offsetWidth+'px';s.style.top=cv.offsetTop+b.y*cv.offsetHeight+'px';s.style.width=b.w*cv.offsetWidth+'px';s.style.height=b.h*cv.offsetHeight+'px'}}
@@ -686,7 +695,12 @@ function drawBoxes(){const box=$('boxes'),on=result&&(pdf?results[pageNo]:result
 function seeBox(){const c=$('boxes').querySelector('.cur'),s=$('stage');if(!c||s.scrollHeight<=s.clientHeight)return;const a=c.getBoundingClientRect(),b=s.getBoundingClientRect();if(a.top<b.top+24||a.bottom>b.bottom)s.scrollTop+=a.top-b.top-30}
 function goQ(i){const s=secs()[i];if(!s)return;cancelPick();const a=document.activeElement,inTabs=$('plist').contains(a),onNav=a===$('qPrev')||a===$('qNext');result.cur=s._g[0];showQ();updateFinal();
   if(inTabs)$('plist').querySelectorAll('.here')[i]?.focus({preventScroll:true});else if(!onNav||a.disabled)s.querySelector('h2').focus({preventScroll:true});
-  $('pscroll').scrollTop=0;seeBox();const y=$('panel').getBoundingClientRect().top-$('band').offsetHeight-8;if(y<0)scrollBy(0,y)}
+  toTop();seeBox()}
+// 검토 패널을 읽던 자리에서 맨 위로. 이미 위쪽을 보고 있으면 그대로 둔다
+function toTop(){const t=$('topbar'),y=$('panel').getBoundingClientRect().top-(getComputedStyle(t).position==='sticky'?t.offsetHeight:0);if(y<0)scrollBy(0,y)}
+// 크롭을 누르면 원본에서 그 문항을 보여 준다
+function seeQ(){const c=$('boxes').querySelector('.cur'),s=$('stage');if(!c)return;if(getComputedStyle(s).overflowY==='auto')seeBox();else c.scrollIntoView({block:'center'});c.classList.remove('hit');void c.offsetWidth;c.classList.add('hit')}
+function cropBtn(c){const b=el('button','cropb');b.type='button';b.title='원본 페이지에서 보기';b.setAttribute('aria-label',c.getAttribute('aria-label')+', 누르면 원본 페이지에서 보기');b.append(c);b.addEventListener('click',seeQ);return b}
 // 쪽의 끝에서는 분석된 다음(이전) 쪽으로 이어진다
 async function stepQ(d){if(stepping||!result)return false;const i=curIdx()+d;if(i>=0&&i<secs().length){goQ(i);return true}
   const n=busy?0:nextPage(d);if(!n)return false;stepping=true;try{await show(n);goQ(d<0?secs().length-1:0);return true}finally{stepping=false}}
@@ -707,7 +721,7 @@ $('doneNo').addEventListener('click',()=>{asking=null;drawDone();$('doneBtn').fo
 // 여닫는 패널 둘(분석 설정, 텍스트 미리보기)은 한 번에 하나만 연다
 const PANELS={setPanel:'setBtn',preview:'pvBtn'};
 function setPanel(id,open){for(const [p,b] of Object.entries(PANELS)){if(p!==id&&!open)continue;const on=p===id&&open;if(!on&&$(p).contains(document.activeElement))$(b).focus();$(p).hidden=!on;$(b).setAttribute('aria-expanded',on)}}
-$('setBtn').addEventListener('click',()=>setPanel('setPanel',$('setPanel').hidden));
+$('setBtn').addEventListener('click',()=>{setPanel('setPanel',$('setPanel').hidden);if(!$('setPanel').hidden)$('setPanel').scrollIntoView({block:'nearest'})});
 $('pvBtn').addEventListener('click',()=>{setPanel('preview',$('preview').hidden);if(!$('preview').hidden)$('preview').scrollIntoView({block:'nearest'})});
 $('docTitle').addEventListener('input',drawBar);
 function drawSum(){const sum=$('sum'),els=result.elements,ss=els.flatMap(e=>e.sentences||[]),fs=els.filter(isF),chip=(cls,label,n,always)=>{if(n||always)sum.append(el('span',cls,`${label} ${n}`))};sum.replaceChildren();
@@ -824,7 +838,7 @@ $('scopeOne').addEventListener('click',()=>setScope(true));$('scopeAll').addEven
 
 $('copy').addEventListener('click',()=>copyText($('final').value,$('final'),$('copyMsg')));
 
-function setBand(){$('app').style.setProperty('--band',$('band').offsetHeight+'px')}
+function setBand(){const r=document.documentElement.style;r.setProperty('--top',$('topbar').offsetHeight+'px');r.setProperty('--dock',$('dock').offsetHeight+'px')}
 async function enterWork(m,key=''){mode=lastMode=m;apiKey=key;const no=noAI();$('boot').hidden=$('start').hidden=true;$('app').hidden=false;$('app').classList.toggle('noai',no);$('band').hidden=!no;$('band').classList.remove('ask');
   $('bandName').textContent=m==='demo'?'예시 모드':'API 키 없음';$('bandMsg').textContent=m==='demo'?'미리 만들어 둔 결과를 보고 있어요.':'결과를 보고 고칠 수 있지만 새로 분석할 수는 없어요.';
   $('sampleNote').textContent=no?'직접 만든 문제로 미리 준비한 예시 결과예요. 문장을 고치거나 승인하고, 맨 아래 "파일 만들기"도 눌러 보세요.':'아래는 예시 문항에 대한 예시 결과예요. 문제집 페이지를 올리고 "이 페이지 분석" 또는 "전체 페이지 분석"을 누르면 새로 만들어져요.';
@@ -842,7 +856,7 @@ $('goDemo').addEventListener('click',()=>{if(!isDemo&&!demoWarned){demoWarned=tr
 // claude.ai 안에서 AI가 연결되면 시작 화면을 건너뛴다. 늦게 연결돼도 아직 아무것도 하지 않았으면 넘어간다.
 async function boot(){if(!window.claude?.use){showStart();return}const s=sampleNs();const fast=await Promise.race([s,new Promise(r=>setTimeout(()=>r(null),4000))]);if(fast){enterWork('claude');return}
   showStart();if(await s&&mode==='start'&&!lastMode&&!$('apiKey').value)enterWork('claude')}
-const bandSize=new ResizeObserver(setBand);bandSize.observe($('band'));addEventListener('resize',setBand);
+const bandSize=new ResizeObserver(setBand);bandSize.observe($('topbar'));bandSize.observe($('dock'));addEventListener('resize',setBand);
 getDownloads();
 boot();
 }
