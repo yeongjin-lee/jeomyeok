@@ -72,6 +72,10 @@ button:disabled{opacity:.5;cursor:default}
 .way label{display:grid;gap:4px;font-weight:500}
 .way input{min-height:40px!important}
 .way button{margin-top:auto;min-height:40px}
+.link{display:grid;gap:8px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.link p:empty{display:none}
+#linkMsg{color:var(--gt);font-weight:500}
+[aria-disabled=true]{opacity:.6;cursor:progress}
 .way .err{color:var(--ri)}
 .way .err:empty{display:none}
 .back{padding:0 0 20px}
@@ -323,12 +327,11 @@ html{scroll-padding:0}
 </head>
 <body>
 
-<div id="boot" class="hero" hidden><div class="wrap"><h1>점역 도우미</h1><p role="status">claude.ai 연결을 확인하고 있습니다…</p></div></div>
 <div id="start">
   <header class="hero"><div class="wrap">
     <h1 id="startTitle" tabindex="-1">점역 도우미</h1>
     <p class="lead">시각장애 학생은 수학 문제집 한 권을 받기 위해 평균 <em>5.1개월</em>을 기다립니다.</p>
-    <p>수식과 그래프는 점역 프로그램이 자동으로 바꾸지 못해, 점역·교정사가 하나하나 직접 입력하기 때문입니다. 점역 도우미는 이 단계를 AI로 돕습니다.</p>
+    <p>글자는 점역 프로그램이 자동으로 점자로 바꾸지만, 문제집 속 수식과 그래프는 점역·교정사가 직접 옮기고 설명을 써야 합니다. 이 수작업이 점자 문제집 제작의 가장 큰 병목이며, 점역 도우미는 이 단계를 AI로 돕습니다.</p>
     <div class="cta"><button type="button" class="pri" id="topDemo">예시로 둘러보기</button><button type="button" id="topKey" aria-label="API 키로 시작하기, 아래 입력 칸으로 이동">API 키로 시작하기 ↓</button></div>
   </div></header>
   <main class="smain"><div class="wrap">
@@ -340,9 +343,10 @@ html{scroll-padding:0}
       <li><div class="stp"><b><i>3</i>점자 변환</b><span>점역 프로그램 점사랑</span></div></li>
       <li><div class="stp"><b><i>4</i>교정·제작</b><span>점역·교정사 검토 후 점자책</span></div></li>
     </ol></section>
-    <div class="back" id="backBox" hidden><p id="backMsg"></p><button type="button" id="resume">작업 화면으로 돌아가기</button></div>
+    <div class="back" id="backBox" hidden><p id="backMsg"></p><button type="button" id="resume">하던 작업 이어서 하기</button></div>
     <div class="ways">
       <section class="way" aria-labelledby="wayKey"><h2 id="wayKey">내 문제집 분석하기</h2>
+        <div class="link" id="linkBox" hidden><button type="button" class="pri" id="goClaude" aria-describedby="linkNote">claude.ai로 바로 분석하기</button><p id="linkNote">API 키가 필요 없습니다.</p><p id="linkMsg" role="status"></p><p class="err" id="linkErr" role="alert"></p><button type="button" id="relink" hidden>다시 연결하기</button></div>
         <label for="apiKey">Anthropic API 키<input id="apiKey" type="password" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="sk-ant-…" aria-describedby="keyNote keyErr" data-1p-ignore data-lpignore="true"></label>
         <p id="keyNote"><strong>키는 이 화면에서만 쓰이고 저장되지 않습니다.</strong> 분석할 때 페이지 이미지가 Anthropic으로 전송되고, 요금은 이 키의 계정에 청구됩니다.</p>
         <p>문제집이 없으면 작업 화면에서 '테스트 문제지로 해 보기'를 누르면 됩니다.</p>
@@ -356,7 +360,6 @@ html{scroll-padding:0}
     <p class="src">출처: 행복나눔재단(2026), 국립국어원 점사랑</p>
   </div></main>
 </div>
-<script>if(self.claude?.use){document.getElementById('start').hidden=true;document.getElementById('boot').hidden=false}</script>
 
 <div id="app" hidden>
 <div class="topbar" id="topbar">
@@ -926,12 +929,12 @@ bar.addEventListener('keydown',ev=>{if(ev.altKey||ev.ctrlKey||ev.metaKey||ev.shi
 new ResizeObserver(()=>{syncSplit();if(pick&&!pick.start)drawSel(unionBox(pick.els))}).observe(cv);
 new ResizeObserver(syncSplit).observe($('panel'));
 function setBand(){const r=document.documentElement.style;r.setProperty('--top',$('topbar').offsetHeight+'px');r.setProperty('--dock',$('dock').offsetHeight+'px')}
-async function enterWork(m,key=''){mode=lastMode=m;apiKey=key;const no=noAI();$('boot').hidden=$('start').hidden=true;$('app').hidden=false;$('app').classList.toggle('noai',no);$('band').hidden=!no;$('band').classList.remove('ask');
+async function enterWork(m,key=''){mode=lastMode=m;apiKey=key;const no=noAI();linkId++;$('start').hidden=true;$('app').hidden=false;$('app').classList.toggle('noai',no);$('band').hidden=!no;$('band').classList.remove('ask');
   $('bandName').textContent=m==='demo'?'예시 모드':'API 키 없음';$('bandMsg').textContent=m==='demo'?'미리 만들어 둔 결과를 보고 있어요.':'결과를 보고 고칠 수 있지만 새로 분석할 수는 없어요.';
   $('sampleNote').textContent=no?'직접 만든 문제로 미리 준비한 예시 결과예요. 문장을 고치거나 승인하고, 맨 아래 "파일 만들기"도 눌러 보세요.':'아래는 예시 문항에 대한 예시 결과예요. 문제집 페이지를 올리고 "이 페이지 분석" 또는 "전체 페이지 분석"을 누르면 새로 만들어져요.';
   setPanel('setPanel',isDemo&&m!=='demo');setBand();scrollTo(0,0);if(isDemo)await loadDemo('');updateFinal();status(!isDemo?'작업하던 내용이에요. 이어서 하세요.':no?'예시 결과를 둘러보세요.':'문제집 PDF나 이미지를 올려 주세요.');$('appTitle').focus({preventScroll:true})}
-function showStart(focusKey){cancelPick();demoWarned=false;mode='start';apiKey='';$('apiKey').value='';$('keyErr').textContent=$('demoErr').textContent='';$('boot').hidden=$('app').hidden=true;$('start').hidden=false;
-  const back=!isDemo||lastMode==='claude';$('backBox').hidden=!back;$('backMsg').textContent=isDemo?'claude.ai에 연결되어 있어서 키 없이 분석할 수 있습니다.':`작업하던 "${$('docTitle').value.trim()||docName}"이(가) 남아 있습니다. ${lastMode==='claude'?'':'키는 지웠으니 이어서 분석하려면 다시 넣어 주십시오. '}새로고침하면 사라집니다.`;
+function showStart(focusKey){cancelPick();demoWarned=false;mode='start';apiKey='';$('apiKey').value='';$('keyErr').textContent=$('demoErr').textContent='';$('app').hidden=true;linkUI();$('start').hidden=false;
+  $('backBox').hidden=isDemo||!startedAt;$('backMsg').textContent=`작업하던 "${$('docTitle').value.trim()||docName}"이(가) 남아 있습니다. ${lastMode==='claude'?'':'키는 지웠으니 이어서 분석하려면 다시 넣어 주십시오. '}새로고침하면 사라집니다.`;
   scrollTo(0,0);if(focusKey)$('apiKey').focus();else if(lastMode)$('startTitle').focus({preventScroll:true})}
 $('home').addEventListener('click',()=>{if(!busy)showStart()});
 $('bandKey').addEventListener('click',()=>{if(!busy)showStart(true)});
@@ -941,15 +944,26 @@ $('apiKey').addEventListener('keydown',ev=>{if(ev.key==='Enter'&&!ev.isComposing
 let demoWarned=false;
 // 맨 위 버튼 둘은 아래 칸으로 이어 준다. 작업 내용이 사라진다는 경고가 뜨면 그 자리를 보여 준다
 function goTo(x){x.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});x.focus({preventScroll:true})}
-$('topKey').addEventListener('click',()=>goTo($('apiKey')));
+$('topKey').addEventListener('click',()=>{if(inClaude()){connect();goTo($('goClaude'))}else goTo($('apiKey'))});
 $('topDemo').addEventListener('click',()=>{$('goDemo').click();if(!$('start').hidden)goTo($('goDemo'))});
 $('goDemo').addEventListener('click',()=>{if(!isDemo&&!demoWarned){demoWarned=true;$('demoErr').textContent='예시를 열면 작업하던 내용이 사라집니다. 그래도 열려면 한 번 더 눌러 주십시오.';return}demoWarned=false;isDemo=true;enterWork('demo')});
 // claude.ai 안에서 AI가 연결되면 시작 화면을 건너뛴다. 늦게 연결돼도 아직 아무것도 하지 않았으면 넘어간다.
-async function boot(){if(!window.claude?.use){showStart();return}const s=sampleNs();const fast=await Promise.race([s,new Promise(r=>setTimeout(()=>r(null),4000))]);if(fast){enterWork('claude');return}
-  showStart();if(await s&&mode==='start'&&!lastMode&&!$('apiKey').value)enterWork('claude')}
+// ---- claude.ai 연결: 버튼을 누를 때마다 새로 연결하고, 기다리는 동안 다른 화면으로 가면 그 연결은 버린다
+let linkId=0,linking=false;
+const LINK_WAIT=15000;
+function inClaude(){return !!window.claude?.use}
+function linkUI(state=''){const on=inClaude(),wait=state==='wait',fail=state==='fail';linking=wait;if(!wait)linkId++;$('linkBox').hidden=!on;if(on){$('topKey').textContent='claude.ai로 바로 분석하기';$('topKey').removeAttribute('aria-label')}
+  $('goClaude').hidden=$('linkNote').hidden=fail;$('relink').hidden=!fail;[$('goClaude'),$('topKey')].forEach(b=>wait?b.setAttribute('aria-disabled','true'):b.removeAttribute('aria-disabled'));
+  $('linkMsg').textContent=wait?'연결하는 중입니다…':'';$('linkErr').textContent=fail?'claude.ai의 AI에 연결하지 못했습니다. 새로고침하거나, API 키 또는 예시로 시작해 주세요.':''}
+async function connect(){if(linking)return;linkUI('wait');const id=++linkId;sampleApi=null;let t;
+  const s=await Promise.race([(async()=>window.claude.use('sample'))().catch(()=>null),new Promise(r=>t=setTimeout(()=>r(null),LINK_WAIT))]);clearTimeout(t);if(id!==linkId)return;
+  if(s){sampleApi=s;enterWork('claude');return}
+  const f=document.activeElement===$('goClaude')||document.activeElement===document.body;linkUI('fail');if(f)$('relink').focus()}
+$('goClaude').addEventListener('click',connect);
+$('relink').addEventListener('click',()=>{connect();$('goClaude').focus()});
 const bandSize=new ResizeObserver(setBand);bandSize.observe($('topbar'));bandSize.observe($('dock'));addEventListener('resize',setBand);
 getDownloads();
-boot();
+showStart();
 }
 </script>
 <script type="application/json" id="sheetResult"></script>
