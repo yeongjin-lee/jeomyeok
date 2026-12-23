@@ -162,16 +162,22 @@ button:disabled{opacity:.5;cursor:default}
 #qtabs b{font-size:17px}
 #qtabs span{font-size:13px;font-weight:500}
 #qtabs button[aria-selected=true]{border-color:var(--g);background:var(--gs)}
-#qtabs .st-leak{color:var(--ri)}#qtabs .st-wait{color:var(--yi)}#qtabs .st-done{color:var(--gi)}
+#qtabs .st-leak{color:var(--ri)}#qtabs .st-wait{color:var(--yi)}#qtabs .st-done{color:var(--gi)}#qtabs .st-dup{color:var(--ri)}
 .seg{display:flex;gap:8px;margin:8px 0}
 .seg button{min-height:36px;padding:0 14px;font-size:14px;border-width:2px}
 .seg button[aria-pressed=true]{border-color:var(--g);background:var(--gs);font-weight:700}
 .export{margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
 .export select{min-height:44px;padding:0 10px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px}
 .qdone{margin-top:28px;padding-top:16px;border-top:2px solid var(--line)}
-.qdone .ask{background:var(--y);color:var(--yi);border-radius:10px;padding:12px;margin-top:10px}
-.qdone .ask p{margin:0 0 8px;font-weight:700}
-.qdone .ask .row{margin:0}
+.qdone .ask,.num .ask{background:var(--y);color:var(--yi);border-radius:10px;padding:12px;margin-top:10px}
+.qdone .ask p,.num .ask p{margin:0 0 8px;font-weight:700}
+.qdone .ask .row,.num .ask .row{margin:0}
+.num .ask{flex:1 1 100%;margin-top:4px}
+.num:has(>.ask:not([hidden])){flex:1 1 100%;flex-wrap:wrap}
+.acts button[aria-pressed=true]{background:var(--g);border-color:var(--g);color:#fff;font-weight:700}
+.acts button.rm[aria-pressed=true]{background:var(--mute);border-color:var(--mute);color:var(--bg)}
+.s.off>:not(.acts){opacity:.5}
+.s.off .ok{color:var(--mute)}
 @media(max-width:600px){.qbar{flex-wrap:wrap}#qtabs{order:3;flex-basis:100%}}
 .kgroup{margin-top:28px}
 .kgroup>h3{font-size:19px;margin:0 0 10px}
@@ -186,7 +192,8 @@ button:disabled{opacity:.5;cursor:default}
 .fold summary:focus-visible{outline:3px solid var(--g);outline-offset:2px}
 .fold>div{padding:0 12px 12px;display:grid;gap:8px}
 .fold .row{margin:0}
-.q .stem{margin:6px 0 10px;color:var(--mute);font-size:14px}
+.q .found{margin:8px 0 0;font-size:14px;font-weight:500}
+.q .stem{margin:4px 0 10px;color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .q .crop{display:block;max-width:100%;max-height:420px;background:#fff;border:1px solid var(--line);border-radius:8px;margin-bottom:10px}
 .q .row{margin-bottom:10px}
 .q .el:last-child{margin-bottom:0}
@@ -432,11 +439,13 @@ function normMarks(m){return [...new Set((Array.isArray(m)?m:m?[m]:[]).map(x=>St
 function qInfo(g){return {difficulty:g.find(e=>e.difficulty)?.difficulty||'',marks:[...new Set(g.flatMap(e=>e.marks||[]))]}}
 function qNotes(g){const i=qInfo(g);return [...(i.difficulty?['난이도 '+i.difficulty]:[]),...i.marks]}
 function qLabel(q){return /^[\d~,\-() ]+$/.test(q)?q+'번':q}
-function cmpQ(a,b){return !a.question-!b.question||a.question.localeCompare(b.question,'ko',{numeric:true})}
+function cmpQ(a,b){return !a.question-!b.question||a.question.localeCompare(b.question,'ko',{numeric:true})||(a.sep||0)-(b.sep||0)}
+// 번호가 같아도 따로 둔 문항은 e.sep 값으로 구분한다
+function sameQ(a,b){return a.question===b.question&&(a.sep||0)===(b.sep||0)}
 function sortQ(els){return [...els].sort(cmpQ)}
 function normBox(b){if(!b)return null;const v=[b.x,b.y,b.w,b.h].map(Number);if(!v.every(n=>Number.isFinite(n)&&n>=-.05&&n<=1.05))return null;const x=Math.max(0,v[0]),y=Math.max(0,v[1]),w=Math.min(v[2],1-x),h=Math.min(v[3],1-y);return w<.02||h<.01?null:{x,y,w,h}}
 function unionBox(els){const bs=els.map(e=>e.region).filter(Boolean);if(!bs.length)return null;const x=Math.min(...bs.map(b=>b.x)),y=Math.min(...bs.map(b=>b.y));return {x,y,w:Math.max(...bs.map(b=>b.x+b.w))-x,h:Math.max(...bs.map(b=>b.y+b.h))-y}}
-function groupQ(els){const gs=[];sortQ(els).forEach(e=>{const g=gs[gs.length-1];if(g&&e.question&&g[0].question===e.question)g.push(e);else gs.push([e])});return gs}
+function groupQ(els){const gs=[];sortQ(els).forEach(e=>{const g=gs[gs.length-1];if(g&&e.question&&sameQ(g[0],e))g.push(e);else gs.push([e])});return gs}
 function initStates(r,mode){r.mode=mode;(r.elements||[]).forEach(e=>{e.question=normQ(e.question);e.stem=String(e.stem??'').trim();e.difficulty=normDiff(e.difficulty);e.marks=normMarks(e.marks);e.region=normBox(e.region);if(e.linkState==null)e.linkState=e.linkConfidence==='높음'&&(e.question||mode!=='workbook')?'ok':'review';if(isF(e)){const m=parseMath(e.mathml);e.mathml=m.xml||String(e.mathml??'').trim()}if(isF(e)&&e.fstate==null)e.fstate=e.confidence==='높음'?'ok':'review';(e.sentences||[]).forEach(s=>{if(s.state==null)s.state=(s.leak||s.tag!=='표시된 정보')?'review':'ok'})});return r}
 async function analyzeCurrent(){const mode=$('mode').value;const r=await ask(buildPrompt(),await pageBlob(),true);if(!r||!Array.isArray(r.elements))throw new Error('결과 형식이 올바르지 않아요');return initStates(r,mode)}
 
@@ -455,13 +464,16 @@ $('cmp').addEventListener('click',async()=>{if(busy||needKey())return;const box=
 
 function focusOn(cls,e){[...$('out').querySelectorAll('.'+cls)].find(n=>n._els.includes(e))?.focus()}
 function staleCheck(e){(e.sentences||[]).forEach(s=>{if(s.checked!=null)s.checked=''})}
-function moveTo(els,q){const from=els[0].question,rest=result.elements.filter(e=>!els.includes(e));const target=q?rest.filter(e=>e.question===q):[],split=!!from&&rest.some(e=>e.question===from);
-  result.cur=els[0];if(q!==from){const merged=target.length||split||!from;const box=unionBox(target),stem=target.find(e=>e.stem)?.stem||'';const info=qInfo(target);els.forEach(e=>{if(target.length){e.region=box&&{...box};e.stem=stem;Object.assign(e,info)}else if(split){e.region=null;e.stem='';e.difficulty='';e.marks=[]}
-    if(q&&result.mode==='workbook'&&(target.length||split||!from)){e.recheck=!e.manual&&!!e.sentences?.length;(e.sentences||[]).forEach(s=>{if(s.state==='ok'&&!s.own)s.state='review'})}e.question=q;if(merged)e.done=false;staleCheck(e)})}
-  els.forEach(e=>e.linkState='ok');render();focusOn('numIn',els[0]);status(q?`${qLabel(q)} 문항으로 정리했어요.`:'문항 번호 없는 자료로 정리했어요.')}
-function numEditor(els,label){const w=el('span','num'),l=el('label','num',label),i=el('input','lk numIn'),b=el('button','lk','번호 바꾸기');i.type='text';i.maxLength=20;i.value=els[0].question;i._els=els;b.type='button';const go=()=>{if(!busy)moveTo(els,normQ(i.value))};b.addEventListener('click',go);i.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&!ev.isComposing){ev.preventDefault();go()}});l.append(i);w.append(l,b);return w}
+function sameNum(e){return e.question?groupQ(result.elements).filter(g=>g[0].question===e.question&&!sameQ(g[0],e)):[]}
+// target이 있으면 그 문항에 합치고, 없으면 번호만 고친다
+function moveTo(els,q,target=[]){const from=els[0].question,rest=result.elements.filter(e=>!els.includes(e)),split=!!from&&rest.some(e=>sameQ(e,els[0])),sep=target.length?target[0].sep||0:result.seq=(result.seq||0)+1;
+  result.cur=els[0];if(q!==from||target.length){const merged=target.length||split||!from;const box=unionBox(target),stem=target.find(e=>e.stem)?.stem||'';const info=qInfo(target);els.forEach(e=>{if(target.length){e.region=box&&{...box};e.stem=stem;Object.assign(e,info)}else if(split){e.region=null;e.stem='';e.difficulty='';e.marks=[]}
+    if(q&&result.mode==='workbook'&&(target.length||split||!from)){e.recheck=!e.manual&&!!e.sentences?.length;(e.sentences||[]).forEach(s=>{if(s.state==='ok'&&!s.own)s.state='review'})}e.question=q;e.sep=sep;if(merged)e.done=false;staleCheck(e)})}
+  els.forEach(e=>e.linkState='ok');render();focusOn('numIn',els[0]);status(target.length?`${qLabel(q)} 문항에 합쳤어요.`:sameNum(els[0]).length?`${qLabel(q)}으로 번호만 고쳤어요. 번호가 같은 문항과 따로 두었어요.`:q?`${qLabel(q)} 문항으로 정리했어요.`:'문항 번호 없는 자료로 정리했어요.')}
+function numEditor(els,label){const w=el('span','num'),l=el('label','num',label),i=el('input','lk numIn'),b=el('button','lk','번호 고치기'),ask=el('div','ask');ask.hidden=true;i.type='text';i.maxLength=20;i.value=els[0].question;i._els=els;b.type='button';const go=()=>{if(busy)return;const q=normQ(i.value),dup=q?groupQ(result.elements).filter(g=>g[0].question===q&&!sameQ(g[0],els[0])):[];if(!dup.length){moveTo(els,q);return}
+    const p=el('p',null,`${qLabel(q)} 문항이 이미 있어요`),r=el('div','row'),opt=(t,target)=>{const x=el('button','lk',t);x.type='button';x.addEventListener('click',()=>{if(!busy)moveTo(els,q,target)});r.append(x)};p.setAttribute('role','alert');opt('번호만 고치기(따로 두기)');dup.forEach((g,k)=>opt(`${qLabel(q)}에 합치기${dup.length>1?` (${k+1}번째)`:''}`,g));ask.replaceChildren(p,r);ask.hidden=false;r.firstChild.focus()};i.addEventListener('input',()=>ask.hidden=true);b.addEventListener('click',go);i.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&!ev.isComposing){ev.preventDefault();go()}});l.append(i);w.append(l,b,ask);return w}
 function cropCanvas(b,label){const pad=Math.max(.025,.06*Math.max(b.w,b.h)),x0=Math.max(0,b.x-pad)*cv.width,y0=Math.max(0,b.y-pad)*cv.height,x1=Math.min(1,b.x+b.w+pad)*cv.width,y1=Math.min(1,b.y+b.h+pad)*cv.height;const c=el('canvas','crop');c.width=Math.round(x1-x0);c.height=Math.round(y1-y0);c.getContext('2d').drawImage(cv,x0,y0,x1-x0,y1-y0,0,0,c.width,c.height);c.setAttribute('role','img');c.setAttribute('aria-label',label+' 원본 영역');return c}
-function groupBox(g){const q=g[0].question,name=q?qLabel(q)+' 문항':'문항 번호 없음',sec=el('section','q'),stem=g.find(e=>e.stem)?.stem,b=unionBox(g);sec.setAttribute('aria-label',name);const h2=el('h2',null,name),notes=qNotes(g);h2.tabIndex=-1;sec._g=g;sec.setAttribute('role','tabpanel');if(notes.length)h2.append(el('span','info',' · '+notes.join(' · ')));sec.append(h2,el('p','stem',stem?'발문: '+stem+' …':'발문 정보 없음'));
+function groupBox(g){const q=g[0].question,name=q?qLabel(q)+' 문항':'문항 번호 없음',sec=el('section','q'),stem=g.find(e=>e.stem)?.stem,b=unionBox(g);sec.setAttribute('aria-label',name);const h2=el('h2',null,name),notes=qNotes(g);h2.tabIndex=-1;sec._g=g;sec.setAttribute('role','tabpanel');if(notes.length)h2.append(el('span','info',' · '+notes.join(' · ')));const found=['fig','math','table'].map(k=>[k,g.filter(e=>kindOf(e)===k).length]).filter(x=>x[1]).map(([k,n])=>`${KINDS[k]} ${n}`).join(' · '),sp=el('p','stem',stem?'발문: '+stem+' …':'발문 정보 없음');if(stem)sp.title=stem;sec.append(h2);if(found)sec.append(el('p','found',found));sec.append(sp);
   sec.append(b?cropCanvas(b,name):el('p','note','문항 영역을 찾지 못했어요. "영역 다시 지정"을 눌러 직접 지정해 주세요.'));
   const row=el('div','row'),p=el('button','lk pickBtn','영역 다시 지정');p.type='button';p._els=g;p.addEventListener('click',()=>{if(busy)return;if(pick?.btn===p){cancelPick();status('영역 지정을 취소했어요.')}else startPick(g,name,p)});const a=el('button','lk','문장 직접 추가');a.type='button';a.addEventListener('click',()=>{if(!busy)addOwn(g)});row.append(numEditor(g,'문항 번호'),p,a);sec.append(row);return sec}
 let pick=null;
@@ -477,7 +489,7 @@ cv.addEventListener('pointerup',ev=>{if(!pick?.start)return;const b=normBox(drag
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&pick){cancelPick();status('영역 지정을 취소했어요.')}});
 
 function addOwn(g){const s={text:'',tag:'점역사 작성',own:true,state:'ok',leak:false,reason:'',alternative:''};let e=g[0].question?g.find(x=>x.manual):g[0];
-  if(!e){const b=unionBox(g);e={type:'추가 설명',manual:true,question:g[0].question,stem:g.find(x=>x.stem)?.stem||'',...qInfo(g),done:doneOf(g),region:b&&{...b},linkState:'ok',summary:'점역교정사가 직접 쓴 문장',sentences:[]};result.elements.push(e)}
+  if(!e){const b=unionBox(g);e={type:'추가 설명',manual:true,question:g[0].question,sep:g[0].sep,stem:g.find(x=>x.stem)?.stem||'',...qInfo(g),done:doneOf(g),region:b&&{...b},linkState:'ok',summary:'점역교정사가 직접 쓴 문장',sentences:[]};result.elements.push(e)}
   (e.sentences||=[]).push(s);result.cur=e;render();[...$('out').querySelectorAll('.txt')].find(n=>n._s===s)?.focus();status('문장을 입력하면 바로 텍스트 미리보기에 들어가요.')}
 async function checkSent(s,e,box,btn){if(busy||needKey())return;const text=s.text.trim();if(!text){status('검사할 문장을 먼저 입력해 주세요.');return}
   const g=groupQ(result.elements).find(x=>x.includes(e)),b=unionBox(g),mode=result.mode;setBusy(true);btn.textContent='검사 중…';status('AI가 문장을 검사하는 중이에요…');let next=null;
@@ -487,18 +499,19 @@ async function checkSent(s,e,box,btn){if(busy||needKey())return;const text=s.tex
     next=sentBox(s,e);const typing=box.contains(document.activeElement);box.replaceWith(next);drawSum();drawList();if(typing||document.activeElement===document.body)next.querySelector(typing?'.txt':'.chk').focus();
     status(`검사 결과: ${r.tag}${s.leak?', 정답 누설 경고':''}. 승인 상태는 바꾸지 않았어요.`)}
   catch(err){status('검사하지 못했어요: '+errMsg(err));btn.textContent='AI 검사'}finally{setBusy(false)}}
+function press(b,on){b.setAttribute('aria-pressed',on)}
 function sentBox(s,e){const box=el('div','s'+(s.leak?' leak':'')),top=el('div','row'),chk=s.checked!=null;
   top.append(el('span','chip '+(TAGS[s.tag]||'t-est'),(chk&&!s.own?'AI 검사: ':'')+(s.tag||'태그 없음')));if(s.own&&s.aiTag)top.append(el('span','chip '+TAGS[s.aiTag],'AI 검사: '+s.aiTag));if(s.leak)top.append(el('span','chip t-con','정답 누설 경고'));box.append(top);
   const stateLbl=el('span','ok'),stale=el('div','note','검사한 뒤에 문장이나 문항이 바뀌었어요. 위 태그는 이전 내용 기준이니 다시 검사해 주세요.'),ck=el('button','lk chk','AI 검사');ck.type='button';
-  const sync=lbl=>{stateLbl.textContent=lbl||({ok:'승인됨',edited:'수정함',removed:'뺌'}[s.state]||'');stale.hidden=!chk||s.checked===s.text.trim();ck.hidden=!s.own&&!s.touched;updateFinal()};
-  const changed=(text,lbl)=>{s.text=text;s.touched=true;s.state=s.own?'ok':'edited';sync(lbl)};
+  let ab,tb,rb;const sync=()=>{stateLbl.textContent=({ok:'승인함',edited:'수정함',removed:'제외함'}[s.state]||'');const live=s.state==='ok'||s.state==='edited',alt=live&&!!s.altText&&s.altText===s.text.trim();press(ab,live&&!alt);if(tb)press(tb,alt);press(rb,s.state==='removed');box.classList.toggle('off',s.state==='removed');stale.hidden=!chk||s.checked===s.text.trim();ck.hidden=!s.own&&!s.touched;updateFinal()};
+  const changed=text=>{s.text=text;s.touched=true;s.state=s.own?'ok':'edited';sync()};
   const txt=el('div','txt'+(s.own?' own':''),s.text);txt._s=s;if(s.own)txt.dataset.ph='설명 문장을 입력하세요';txt.contentEditable='true';txt.setAttribute('role','textbox');txt.setAttribute('aria-label',s.own?'직접 쓴 문장':'설명 문장, 직접 고칠 수 있어요');txt.addEventListener('input',()=>changed(txt.textContent));box.append(txt,stale);
   if(s.reason)box.append(el('div',s.leak?'warn':'note',s.reason));
   if(s.alternative)box.append(el('div','alt','대안: '+s.alternative));
-  const acts=el('div','row'),btn=(label,fn)=>{const b=el('button',null,label);b.type='button';b.addEventListener('click',fn);acts.append(b)};
-  btn('승인',()=>{s.state='ok';sync()});
-  if(s.alternative)btn('대안 적용',()=>{const a=s.alternative.trim();if(a.startsWith('(삭제)')){s.state='removed';sync()}else{const v=a.replace(/^\(삭제 권장\)\s*/,'');txt.textContent=v;changed(v,'대안 적용')}});
-  btn('빼기',()=>{s.state='removed';sync()});
+  const acts=el('div','row acts'),btn=(label,fn)=>{const b=el('button',null,label);b.type='button';b.addEventListener('click',fn);acts.append(b);return b};
+  ab=btn('승인',()=>{s.state='ok';s.altText='';sync()});
+  if(s.alternative)tb=btn('대안 적용',()=>{const a=s.alternative.trim();if(a.startsWith('(삭제)')){s.state='removed';sync()}else{const v=a.replace(/^\(삭제 권장\)\s*/,'');txt.textContent=v;s.altText=v.trim();changed(v)}});
+  rb=btn('제외',()=>{s.state='removed';sync()});rb.classList.add('rm');
   ck.addEventListener('click',()=>checkSent(s,e,box,ck));acts.append(ck,stateLbl);box.append(acts);sync();return box}
 // ---- 문항 탭: 모든 문항을 만들어 두고 현재 문항(result.cur이 든 묶음)만 보여 준다
 let drawing=false,stepping=false;
@@ -516,8 +529,8 @@ function nextPage(d){if(!pdf)return 0;for(let n=pageNo+d;n>=1&&n<=pageCount;n+=d
 function drawTabs(){const ss=secs(),box=$('qtabs'),i=curIdx(),all=allGroups(),m=all.filter(doneOf).length,txt=`전체 ${all.length}문항 중 ${m}문항 검토 완료`;
   $('qnav').hidden=!all.length;$('qbar').hidden=!ss.length;if($('progTxt').textContent!==txt)$('progTxt').textContent=txt;$('prog').max=all.length||1;$('prog').value=m;
   while(box.children.length>ss.length)box.lastChild.remove();
-  while(box.children.length<ss.length){const k=box.children.length,b=el('button');b.type='button';b.id='qt'+k;b.setAttribute('role','tab');b.append(el('b'),el('span'));b.addEventListener('click',()=>goQ(k));box.append(b)}
-  ss.forEach((s,k)=>{const b=box.children[k],[c,t]=stateOf(s._g);s.id='qp'+k;b.setAttribute('aria-controls',s.id);b.setAttribute('aria-selected',k===i);b.tabIndex=k===i?0:-1;b.children[0].textContent=qName(s._g);b.children[1].textContent=t;b.children[1].className='st-'+c;s.querySelector('.qdone')?._sync()});
+  while(box.children.length<ss.length){const k=box.children.length,b=el('button');b.type='button';b.id='qt'+k;b.setAttribute('role','tab');b.append(el('b'),el('span'),el('span','st-dup'));b.addEventListener('click',()=>goQ(k));box.append(b)}
+  ss.forEach((s,k)=>{const b=box.children[k],[c,t]=stateOf(s._g);s.id='qp'+k;b.setAttribute('aria-controls',s.id);b.setAttribute('aria-selected',k===i);b.tabIndex=k===i?0:-1;b.children[0].textContent=qName(s._g);b.children[1].textContent=t;b.children[1].className='st-'+c;b.children[2].textContent=sameNum(s._g[0]).length?'번호 중복':'';b.children[2].hidden=!b.children[2].textContent;s.querySelector('.qdone')?._sync()});
   $('qPrev').disabled=!(i>0||(!busy&&nextPage(-1)));$('qNext').disabled=!(i<ss.length-1||(!busy&&nextPage(1)))}
 function goQ(i){const s=secs()[i];if(!s)return;cancelPick();const a=document.activeElement,inTabs=$('qtabs').contains(a),onNav=a===$('qPrev')||a===$('qNext');result.cur=s._g[0];showQ();updateFinal();
   if(inTabs)$('qtabs').children[i].focus({preventScroll:true});else if(!onNav||a.disabled)s.querySelector('h2').focus({preventScroll:true});
@@ -537,7 +550,7 @@ function doneBox(g){const box=el('div','qdone'),row=el('div','row'),b=el('button
   b.addEventListener('click',()=>{if(doneOf(g)){g.forEach(e=>e.done=false);updateFinal();return}const n=pendOf(g);if(!n){finish();return}ask.hidden=false;q.textContent=askText(n);no.focus()});
   yes.addEventListener('click',finish);no.addEventListener('click',()=>{ask.hidden=true;b.focus()});box._sync=sync;return box}
 function drawSum(){const sum=$('sum'),els=result.elements,ss=els.flatMap(e=>e.sentences||[]),fs=els.filter(isF),chip=(cls,label,n,always)=>{if(n||always)sum.append(el('span','chip '+cls,`${label} ${n}`))};sum.replaceChildren();
-  chip('t-shown','문항',new Set(els.map(e=>e.question).filter(Boolean)).size);chip('t-est','문항 연결 확인 필요',els.filter(e=>e.linkState==='review').length);
+  chip('t-shown','문항',groupQ(els).filter(g=>g[0].question).length);chip('t-est','문항 연결 확인 필요',els.filter(e=>e.linkState==='review').length);
   Object.keys(TAGS).forEach(k=>chip(TAGS[k],k,ss.filter(s=>s.tag===k).length,k!=='점역사 작성'));
   chip('t-shown','수식',fs.length);chip('t-est','수식 확인 필요',fs.filter(e=>e.confidence!=='높음').length);chip('t-con','정답 누설 경고',ss.filter(s=>s.leak).length,true)}
 
@@ -551,7 +564,7 @@ function renderAll(){cancelPick();const out=$('out');out.replaceChildren();const
     if(g.length>1)card.append(numEditor([e],'이 자료만 다른 문항으로'));
     if(isF(e)){const fb=el('div','s'+(e.confidence==='높음'?'':' leak'));const tp=el('div','row');tp.append(el('span','chip '+(e.confidence==='높음'?'t-shown':'t-est'),'인식 '+(e.confidence||'확인 필요')));fb.append(tp);
       const rd=el('div','txt',e.reading||'');rd.contentEditable='true';rd.setAttribute('role','textbox');rd.setAttribute('aria-label','수식 읽기 텍스트, 직접 고칠 수 있어요');const rl=el('div','note','읽기 텍스트');fb.append(rl,rd);if(e.reason)fb.append(el('div','warn',e.reason));
-      const fl=el('span','ok',e.fstate==='ok'?'승인됨':'');const mb=mathBox(e,()=>{e.fstate='ok';fl.textContent='수정함';updateFinal()});rl.before(mb);const fa=el('div','row');const fo=el('button',null,'승인');fo.type='button';fo.addEventListener('click',()=>{e.fstate='ok';fl.textContent='승인됨';updateFinal()});rd.addEventListener('input',()=>{e.reading=rd.textContent;e.fstate='ok';e.mathStale=!!e.mathml;e.texStale=!!e.latex;mb._show();fl.textContent='수정함';updateFinal()});fa.append(fo,fl);fb.append(fa);if(e.latex){const pre=el('code','alt',e.latex);pre.style.display='block';pre.style.overflowWrap='anywhere';fb.append(fold(e,'openTex','LaTeX 코드',pre))}fb.append(mb._fold);card.append(fb);}
+      const fl=el('span','ok'),fa=el('div','row acts'),fo=el('button',null,'승인'),fsync=()=>{const on=e.fstate==='ok';fl.textContent=on?(e.fedit?'수정함':'승인함'):'';press(fo,on);updateFinal()},fset=edit=>{e.fstate='ok';e.fedit=edit;fsync()};const mb=mathBox(e,()=>fset(true));rl.before(mb);fo.type='button';fo.addEventListener('click',()=>fset(false));fsync();rd.addEventListener('input',()=>{e.reading=rd.textContent;e.fstate='ok';e.mathStale=!!e.mathml;e.texStale=!!e.latex;mb._show();fset(true)});fa.append(fo,fl);fb.append(fa);if(e.latex){const pre=el('code','alt',e.latex);pre.style.display='block';pre.style.overflowWrap='anywhere';fb.append(fold(e,'openTex','LaTeX 코드',pre))}fb.append(mb._fold);card.append(fb);}
     const own=e.manual?[]:(e.sentences||[]).filter(s=>s.own);(e.sentences||[]).forEach(s=>{if(!own.includes(s))card.append(sentBox(s,e))});put(kind,card);
     if(own.length){const [oc]=kindCard('own');own.forEach(s=>oc.append(sentBox(s,e)));put('own',oc)}});
     Object.keys(KINDS).forEach(k=>{if(!slots[k])return;const d=el('div','kgroup');d.append(el('h3',null,`${KINDS[k]} ${slots[k].length}개`),...slots[k]);sec.append(d)});sec.append(doneBox(g))});
