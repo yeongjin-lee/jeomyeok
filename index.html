@@ -143,6 +143,7 @@ button:disabled{opacity:.5;cursor:default}
 .q{border:2px solid var(--line);border-radius:16px;padding:0 20px 20px;margin-bottom:64px}
 .q>h2{position:sticky;top:var(--band,0px);z-index:3;margin:0 -20px;padding:16px 20px 12px;font-size:clamp(28px,3.4vw,36px);background:var(--bg);border-bottom:2px solid var(--line);border-radius:14px 14px 0 0}
 .q>h2 .info{font-size:.62em;color:var(--mute)}
+.pending{margin:8px 0;padding:8px 12px;border-radius:8px;background:var(--y);color:var(--yi);font-size:15px;font-weight:500}
 .kgroup{margin-top:28px}
 .kgroup>h3{font-size:19px;margin:0 0 10px}
 .k-fig{--k:#1f6feb;--kb:light-dark(#e3eeff,#10294d);--ki:light-dark(#0b4db3,#a8caff)}
@@ -210,9 +211,11 @@ button:disabled{opacity:.5;cursor:default}
     <div id="cmpOut"></div>
     <div id="out"></div>
     <div class="out">
-      <h2 style="font-size:20px;margin:8px 0">점역용 최종 텍스트</h2>
+      <h2 style="font-size:20px;margin:8px 0">텍스트 미리보기 (읽기 텍스트 + LaTeX)</h2>
       <p class="note">승인한 문장과 수정한 문장만 모아요. 점역 프로그램에 붙여 넣어 쓰면 돼요.</p>
-      <textarea id="final" aria-label="점역용 최종 텍스트" readonly></textarea>
+      <p class="pending" id="pending" hidden></p>
+      <textarea id="final" aria-label="텍스트 미리보기 (읽기 텍스트 + LaTeX)" aria-describedby="pending finalNote" readonly></textarea>
+      <p class="note" id="finalNote" style="margin:6px 0 0">MathML 수식은 '점역용 파일 만들기'로 만든 파일에 들어가요</p>
       <div class="row" style="margin-top:8px"><button type="button" id="copy">복사하기</button><button type="button" class="pri" id="mkFile">점역용 파일 만들기</button><span class="note" id="copyMsg" aria-live="polite"></span></div>
       <p class="note" id="fileMsg" aria-live="polite"></p>
       <div id="fileBox" hidden><p class="note">아래 HTML을 복사해 메모장에 붙여 넣고, 이름 끝을 .html로 해서 저장해 주세요.</p><textarea id="fileSrc" aria-label="점역용 HTML 코드" readonly></textarea><div class="row"><button type="button" id="copyFile">HTML 복사</button><span class="note" id="copyFileMsg" aria-live="polite"></span></div></div>
@@ -421,7 +424,7 @@ document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&pick){cancelPick(
 
 function addOwn(g){const s={text:'',tag:'점역사 작성',own:true,state:'ok',leak:false,reason:'',alternative:''};let e=g[0].question?g.find(x=>x.manual):g[0];
   if(!e){const b=unionBox(g);e={type:'추가 설명',manual:true,question:g[0].question,stem:g.find(x=>x.stem)?.stem||'',...qInfo(g),region:b&&{...b},linkState:'ok',summary:'점역교정사가 직접 쓴 문장',sentences:[]};result.elements.push(e)}
-  (e.sentences||=[]).push(s);render();[...$('out').querySelectorAll('.txt')].find(n=>n._s===s)?.focus();status('문장을 입력하면 바로 최종 텍스트에 들어가요.')}
+  (e.sentences||=[]).push(s);render();[...$('out').querySelectorAll('.txt')].find(n=>n._s===s)?.focus();status('문장을 입력하면 바로 텍스트 미리보기에 들어가요.')}
 async function checkSent(s,e,box,btn){if(busy||needKey())return;const text=s.text.trim();if(!text){status('검사할 문장을 먼저 입력해 주세요.');return}
   const g=groupQ(result.elements).find(x=>x.includes(e)),b=unionBox(g),mode=result.mode;setBusy(true);btn.textContent='검사 중…';status('AI가 문장을 검사하는 중이에요…');let next=null;
   try{const blob=b?await new Promise(r=>cropCanvas(b,'').toBlob(r,'image/png')):await pageBlob();const r=await ask(checkPrompt(text,e.question,g.find(x=>x.stem)?.stem||'',mode,!!b),blob,true);
@@ -504,6 +507,8 @@ $('copyFile').addEventListener('click',()=>copyText($('fileSrc').value,$('fileSr
 
 function updateFinal(){const lines=[];const pages=pageList();
   pages.forEach(([n,r])=>{if(r.error){lines.push(`[${n}쪽] 분석 실패 – 다시 분석 필요`);return}if(!r.elements.length){if(pdf)lines.push(`[${n}쪽] 설명할 그림·그래프·표·수식 없음`);return}groupQ(r.elements).forEach(g=>{const notes=qNotes(g).map(x=>x+' · ').join('');g.forEach(e=>{const ss=okSents(e);if(e.reading&&e.fstate==='ok')ss.unshift(e.reading.trim()+(e.latex?` (LaTeX: ${e.latex})`:''));if(!ss.length)return;lines.push(`[${pdf?n+'쪽 · ':''}${e.question?qLabel(e.question)+' · ':''}${notes}${e.type||'그림'}${e.linkState==='review'?' · 문항 연결 확인 필요':''}] `+ss.join(' '))})})});
+  const els=pages.flatMap(([,r])=>r.elements),ns=els.flatMap(e=>e.sentences||[]).filter(s=>s.state==='review'&&s.text.trim()).length,nf=els.filter(e=>isF(e)&&e.fstate==='review').length;
+  $('pending').hidden=!ns&&!nf;$('pending').textContent=`승인 대기 ${[ns&&`문장 ${ns}개`,nf&&`수식 ${nf}개`].filter(Boolean).join(', ')}는 아직 빠져 있어요`;
   $('final').value=lines.join('\n\n')}
 
 $('copy').addEventListener('click',()=>copyText($('final').value,$('final'),$('copyMsg')));
