@@ -101,7 +101,9 @@ button:disabled{opacity:.5;cursor:default}
 <style>
 .ctl{display:flex;flex-wrap:wrap;gap:12px;align-items:end;padding:16px clamp(16px,4vw,40px);border-bottom:1px solid var(--line)}
 .ctl label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
-.ctl select,.ctl textarea{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 10px}
+.ctl select,.ctl textarea,.ctl .txtin{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 10px}
+.ctl .txtin{width:min(260px,100%)}
+.ctl .txtin:focus-visible{outline:3px solid var(--g);outline-offset:2px}
 .ctl textarea{width:min(320px,100%);height:44px;resize:vertical}
 .file{position:relative;overflow:hidden}
 .file input{position:absolute;inset:0;opacity:0;cursor:pointer}
@@ -111,6 +113,9 @@ button:disabled{opacity:.5;cursor:default}
 <section class="ctl" aria-label="입력">
   <span class="file"><button type="button" tabindex="-1">문제집 PDF·이미지 올리기</button><input id="file" type="file" accept="application/pdf,image/*" aria-label="문제집 PDF 또는 이미지 올리기"></span>
   <button type="button" id="demo">예시 문항 불러오기</button>
+  <label for="docTitle">자료 이름 (파일 이름과 제목)
+    <input type="text" class="txtin" id="docTitle" maxlength="100" autocomplete="off" placeholder="비우면 점역용 자료_날짜">
+  </label>
   <label for="mode">자료 용도
     <select id="mode">
       <option value="workbook">문제집 (정답 숨기기)</option>
@@ -164,7 +169,8 @@ button:disabled{opacity:.5;cursor:default}
 .t-own{background:light-dark(#e8ebee,#2a3036);color:light-dark(#3d444b,#c9d1d9)}
 .s .txt.own{border-color:var(--mute)}
 .txt[data-ph]:empty::before{content:attr(data-ph);color:var(--mute)}
-.mathv{overflow-x:auto;padding:8px 10px;font-size:20px}
+.mathv{overflow-x:auto;overflow-y:hidden;padding:.3em 0;font-size:20px}
+.mathv math{font-family:"Cambria Math","STIX Two Math","Latin Modern Math",math}
 .mml{width:100%;min-height:96px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 10px;font-family:ui-monospace,Consolas,monospace;font-size:14px}
 .num{display:inline-flex;align-items:center;gap:6px;font-size:14px;color:var(--mute)}
 .num input{width:9ch;min-height:36px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:4px 8px}
@@ -261,12 +267,12 @@ async function show(n){cancelPick();pageNo=n;await renderPdfPage(n);result=resul
 
 function drawList(){const box=$('plist');box.replaceChildren();if(!pdf)return;for(let i=1;i<=pageCount;i++){const r=results[i];const b=el('button');b.type='button';b.disabled=busy;if(i===pageNo)b.setAttribute('aria-current','true');let lbl=`${i}쪽`,cls='';if(r==='busy'){lbl+=' 분석 중';}else if(r&&r.error){lbl+=' 실패';cls='warnp'}else if(r){const n=r.elements.filter(e=>!e.manual).length,l=r.elements.reduce((a,e)=>a+(e.sentences||[]).filter(s=>s.leak).length,0);if(!n){lbl+=' 그림 없음';cls='none'}else{lbl+=` 그림 ${n}`+(l?` · 경고 ${l}`:'');cls=l?'warnp':'okp'}}b.append(el('span',cls,lbl));b.addEventListener('click',()=>show(i));box.append(b)}}
 
-$('file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;cancelPick();status('파일을 여는 중이에요…');try{isDemo=false;for(const k in results)delete results[k];result=null;docName=f.name.replace(/\.[^.]+$/,'')||'문제집';$('fileBox').hidden=true;$('fileSrc').value=$('fileMsg').textContent='';$('answer').value='';$('out').replaceChildren();$('sum').replaceChildren();$('cmpOut').replaceChildren();updateFinal();if(f.type==='application/pdf'){if(!window.pdfjsLib)throw new Error('PDF 도구를 불러오지 못했어요. 페이지를 이미지로 캡처해서 올려 주세요.');pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;pageCount=pdf.numPages;await show(1)}else{pdf=null;const url=URL.createObjectURL(f);await new Promise((res,rej)=>{const img=new Image();img.onload=()=>{const s=Math.min(1,1600/Math.max(img.width,img.height));cv.width=Math.round(img.width*s);cv.height=Math.round(img.height*s);ctx.drawImage(img,0,0,cv.width,cv.height);URL.revokeObjectURL(url);res()};img.onerror=rej;img.src=url});$('pinfo').textContent='이미지 1장';result=null;$('out').replaceChildren();$('sum').replaceChildren();drawList()}
+$('file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;cancelPick();status('파일을 여는 중이에요…');try{isDemo=false;for(const k in results)delete results[k];result=null;docName=$('docTitle').value=f.name.replace(/\.[^.]+$/,'')||'문제집';$('fileBox').hidden=true;$('fileSrc').value=$('fileMsg').textContent='';$('answer').value='';$('out').replaceChildren();$('sum').replaceChildren();$('cmpOut').replaceChildren();updateFinal();if(f.type==='application/pdf'){if(!window.pdfjsLib)throw new Error('PDF 도구를 불러오지 못했어요. 페이지를 이미지로 캡처해서 올려 주세요.');pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;pageCount=pdf.numPages;await show(1)}else{pdf=null;const url=URL.createObjectURL(f);await new Promise((res,rej)=>{const img=new Image();img.onload=()=>{const s=Math.min(1,1600/Math.max(img.width,img.height));cv.width=Math.round(img.width*s);cv.height=Math.round(img.height*s);ctx.drawImage(img,0,0,cv.width,cv.height);URL.revokeObjectURL(url);res()};img.onerror=rej;img.src=url});$('pinfo').textContent='이미지 1장';result=null;$('out').replaceChildren();$('sum').replaceChildren();drawList()}
   $('cmpOut').replaceChildren();$('sampleNote').hidden=true;updateFinal();status(pdf?`${pageCount}쪽짜리 PDF예요. "전체 페이지 분석"으로 한 번에 보거나, 페이지를 골라 "이 페이지 분석"을 누르세요.`:'"이 페이지 분석"을 누르세요.')}catch(err){status('파일을 열지 못했어요: '+err.message)}});
 
 $('prev').addEventListener('click',()=>{if(pdf&&pageNo>1)show(pageNo-1)});
 $('next').addEventListener('click',()=>{if(pdf&&pageNo<pageCount)show(pageNo+1)});
-async function loadDemo(ans){cancelPick();pdf=null;isDemo=true;for(const k in results)delete results[k];$('file').value='';await drawDemo();$('pinfo').textContent=docName='예시 문항';$('fileBox').hidden=true;$('fileSrc').value=$('fileMsg').textContent='';$('answer').value=ans;result=initStates(JSON.parse(JSON.stringify(DEMO_RESULT)),'workbook');render();drawList();$('cmpOut').replaceChildren();$('sampleNote').hidden=false}
+async function loadDemo(ans){cancelPick();pdf=null;isDemo=true;for(const k in results)delete results[k];$('file').value='';await drawDemo();$('pinfo').textContent=docName=$('docTitle').value='예시 문항';$('fileBox').hidden=true;$('fileSrc').value=$('fileMsg').textContent='';$('answer').value=ans;result=initStates(JSON.parse(JSON.stringify(DEMO_RESULT)),'workbook');render();drawList();$('cmpOut').replaceChildren();$('sampleNote').hidden=false}
 $('demo').addEventListener('click',async()=>{await loadDemo('4');status(noAI()?'예시 문항이에요. 결과를 고치고 승인해 보세요.':'예시 문항이에요. "이 페이지 분석"을 누르면 AI가 새로 분석해요.')});
 
 function pageBlob(){return new Promise(r=>cv.toBlob(r,'image/png'))}
@@ -470,7 +476,8 @@ function render(){cancelPick();const out=$('out');out.replaceChildren();const su
 function pageList(){return pdf?Object.keys(results).map(Number).filter(n=>results[n]&&results[n].elements).sort((a,b)=>a-b).map(n=>[n,results[n]]):(result?[[0,result]]:[])}
 function okSents(e){return (e.sentences||[]).filter(s=>s.state==='ok'||s.state==='edited').map(s=>s.text.trim()).filter(Boolean)}
 let docName='예시 문항';
-function buildFile(){let count=0;const miss={sent:0,form:0,math:0,link:0,fail:0,stale:0},title=esc(docName)+' 점역용 자료',body=[];
+function fileTitle(){const d=new Date(),p=n=>String(n).padStart(2,'0');return $('docTitle').value.trim()||`점역용 자료_${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`}
+function buildFile(){let count=0;const miss={sent:0,form:0,math:0,link:0,fail:0,stale:0},name=fileTitle(),title=esc(name),body=[];
   pageList().forEach(([n,r])=>{if(r.error){miss.fail++;return}const secs=[];
     groupQ(r.elements).forEach(g=>{const parts=[];g.forEach(e=>{const out=[];
       if(isF(e)){if(e.fstate==='ok'){const m=parseMath(e.mathml),read=(e.reading||'').trim();if(m.xml){out.push('<div class="math">'+m.xml.replace(' display="block"',' display="block"'+(read?` alttext="${esc(read)}"`:''))+'</div>');if(e.mathStale)miss.stale++}else if(read||e.latex){miss.math++;out.push(`<p>${esc(read)}${e.latex?` (LaTeX: ${esc(e.latex)})`:''}</p>`)}}else miss.form++}
@@ -480,13 +487,13 @@ function buildFile(){let count=0;const miss={sent:0,form:0,math:0,link:0,fail:0,
     if(secs.length)body.push('<section>',...(pdf?[`<h2>${n}쪽</h2>`]:[]),...secs,'</section>')});
   const todo=pdf?pageCount-pageList().length:0,notes=[miss.sent&&`승인하지 않은 문장 ${miss.sent}개 제외`,miss.form&&`승인하지 않은 수식 ${miss.form}개 제외`,miss.fail&&`분석 실패 ${miss.fail}쪽 제외`,todo&&`분석하지 않은 ${todo}쪽 제외`,miss.math&&`MathML 대신 읽기 텍스트로 넣은 수식 ${miss.math}개`,miss.stale&&`읽기 텍스트만 고쳐 MathML 확인이 필요한 수식 ${miss.stale}개`,miss.link&&`문항 연결 확인이 필요한 자료 ${miss.link}개`].filter(Boolean);
   // 태그 글자를 쪼개 두는 이유: 이 페이지 자체의 태그로 잘못 인식되지 않게 하려고
-  return {count,notes,html:`<!${'DOCTYPE'} html>
+  return {name,count,notes,html:`<!${'DOCTYPE'} html>
 <${'html'} lang="ko">
 <${'head'}>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <${'title'}>${title}<\/title>
-<${'style'}>body{max-width:44em;margin:2em auto;padding:0 1em;font:1.1em/1.7 sans-serif}h2{margin-top:2em;border-bottom:1px solid}.math{margin:1em 0;overflow-x:auto}<\/style>
+<${'style'}>body{max-width:44em;margin:2em auto;padding:0 1em;font:1.1em/1.7 sans-serif}h2{margin-top:2em;border-bottom:1px solid}.math{margin:1em 0;padding:.3em 0;overflow-x:auto;overflow-y:hidden}math{font-family:"Cambria Math","STIX Two Math","Latin Modern Math",math}<\/style>
 <\/head>
 <${'body'}>
 <h1>${title}</h1>
@@ -497,7 +504,7 @@ ${body.join('\n')}
 let dlP=null;
 function getDownloads(){if(!window.claude?.use)return Promise.resolve(null);dlP??=Promise.resolve(window.claude.use('downloads')).catch(()=>null);return Promise.race([dlP,new Promise(r=>setTimeout(()=>r(null),8000))])}
 $('mkFile').addEventListener('click',async()=>{if(busy)return;const msg=$('fileMsg');$('fileBox').hidden=true;$('copyFileMsg').textContent='';const f=buildFile();if(!f.count){msg.textContent='승인된 내용이 없어서 파일을 만들지 않았어요.'+(f.notes.length?' ('+f.notes.join(', ')+')':'');return}
-  const tail=f.notes.length?' 확인하세요: '+f.notes.join(', ')+'.':'',filename=`점역용_${docName.replace(/[\\/:*?"<>|]/g,'_').slice(0,60)}.html`;msg.textContent='파일을 만드는 중이에요…';$('mkFile').disabled=true;
+  const tail=f.notes.length?' 확인하세요: '+f.notes.join(', ')+'.':'',filename=`${f.name.replace(/[\\/:*?"<>|\x00-\x1f]/g,'_').replace(/[. ]+$/,'')||'점역용 자료'}.html`;msg.textContent='파일을 만드는 중이에요…';$('mkFile').disabled=true;
   try{if(!window.claude?.use){const a=el('a'),u=URL.createObjectURL(new Blob([f.html],{type:'text/html'}));a.href=u;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(u),10000);msg.textContent='점역용 파일을 내려받았어요.'+tail;return}
     const d=await getDownloads();if(!d?.save)throw new Error('unavailable');await d.save({filename,data:f.html});msg.textContent='점역용 파일을 저장했어요.'+tail}
   catch(err){if(err?.code==='declined'){msg.textContent='저장을 취소했어요.';return}if(err?.code==='rate_limited'){msg.textContent='저장 창이 이미 열려 있거나 요청이 많아요. 잠시 뒤에 다시 눌러 주세요.';return}
@@ -519,7 +526,7 @@ async function enterWork(m,key=''){mode=lastMode=m;apiKey=key;const no=noAI();$(
   $('sampleNote').textContent=no?'직접 만든 문제로 미리 준비한 예시 결과예요. 문장을 고치거나 승인하고, 맨 아래 "점역용 파일 만들기"도 눌러 보세요.':'아래는 예시 문항에 대한 예시 결과예요. 문제집 페이지를 올리고 "이 페이지 분석" 또는 "전체 페이지 분석"을 누르면 새로 만들어져요.';
   setBand();scrollTo(0,0);if(isDemo)await loadDemo('');status(!isDemo?'작업하던 내용이에요. 이어서 하세요.':no?'예시 결과를 둘러보세요.':'문제집 PDF나 이미지를 올려 주세요.');$('appTitle').focus({preventScroll:true})}
 function showStart(focusKey){cancelPick();demoWarned=false;mode='start';apiKey='';$('apiKey').value='';$('keyErr').textContent=$('demoErr').textContent='';$('boot').hidden=$('app').hidden=true;$('start').hidden=false;
-  const back=!isDemo||lastMode==='claude';$('backBox').hidden=!back;$('backMsg').textContent=isDemo?'claude.ai에 연결되어 있어서 키 없이 분석할 수 있어요.':`작업하던 "${docName}"이(가) 남아 있어요. ${lastMode==='claude'?'':'키는 지웠으니 이어서 분석하려면 다시 넣어 주세요. '}새로고침하면 사라져요.`;
+  const back=!isDemo||lastMode==='claude';$('backBox').hidden=!back;$('backMsg').textContent=isDemo?'claude.ai에 연결되어 있어서 키 없이 분석할 수 있어요.':`작업하던 "${$('docTitle').value.trim()||docName}"이(가) 남아 있어요. ${lastMode==='claude'?'':'키는 지웠으니 이어서 분석하려면 다시 넣어 주세요. '}새로고침하면 사라져요.`;
   scrollTo(0,0);if(focusKey)$('apiKey').focus();else if(lastMode)$('startTitle').focus({preventScroll:true})}
 $('home').addEventListener('click',()=>{if(!busy)showStart()});
 $('bandKey').addEventListener('click',()=>{if(!busy)showStart(true)});
