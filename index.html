@@ -163,6 +163,9 @@ button:disabled{opacity:.5;cursor:default}
 #qtabs span{font-size:13px;font-weight:500}
 #qtabs button[aria-selected=true]{border-color:var(--g);background:var(--gs)}
 #qtabs .st-leak{color:var(--ri)}#qtabs .st-wait{color:var(--yi)}#qtabs .st-done{color:var(--gi)}
+.seg{display:flex;gap:8px;margin:8px 0}
+.seg button{min-height:36px;padding:0 14px;font-size:14px;border-width:2px}
+.seg button[aria-pressed=true]{border-color:var(--g);background:var(--gs);font-weight:700}
 .qdone{margin-top:28px;padding-top:16px;border-top:2px solid var(--line)}
 .qdone .ask{background:var(--y);color:var(--yi);border-radius:10px;padding:12px;margin-top:10px}
 .qdone .ask p{margin:0 0 8px;font-weight:700}
@@ -242,6 +245,7 @@ button:disabled{opacity:.5;cursor:default}
     <div class="out">
       <h2 style="font-size:20px;margin:8px 0">텍스트 미리보기 (읽기 텍스트 + LaTeX)</h2>
       <p class="note">승인한 문장과 수정한 문장만 모아요. 점역 프로그램에 붙여 넣어 쓰면 돼요.</p>
+      <div class="seg" role="group" aria-label="미리보기 범위"><button type="button" id="scopeOne" aria-pressed="false">이 문항만</button><button type="button" id="scopeAll" aria-pressed="true">전체</button></div>
       <p class="pending" id="pending" hidden></p>
       <textarea id="final" aria-label="텍스트 미리보기 (읽기 텍스트 + LaTeX)" aria-describedby="pending finalNote" readonly></textarea>
       <p class="note" id="finalNote" style="margin:6px 0 0">MathML 수식은 '점역용 파일 만들기'로 만든 파일에 들어가요</p>
@@ -589,11 +593,14 @@ $('mkFile').addEventListener('click',async()=>{if(busy)return;const msg=$('fileM
   finally{$('mkFile').disabled=busy}});
 $('copyFile').addEventListener('click',()=>copyText($('fileSrc').value,$('fileSrc'),$('copyFileMsg')));
 
-function updateFinal(){if(drawing)return;drawTabs();const lines=[];const pages=pageList();
+function updateFinal(){if(drawing)return;drawTabs();const lines=[],one=oneOnly?secs()[curIdx()]?._g||[]:null,pages=one?(one.length?[[pageNo,{elements:one}]]:[]):pageList();
   pages.forEach(([n,r])=>{if(r.error){lines.push(`[${n}쪽] 분석 실패 – 다시 분석 필요`);return}if(!r.elements.length){if(pdf)lines.push(`[${n}쪽] 설명할 그림·그래프·표·수식 없음`);return}groupQ(r.elements).forEach(g=>{const notes=qNotes(g).map(x=>x+' · ').join('');g.forEach(e=>{const ss=okSents(e);if(e.reading&&e.fstate==='ok')ss.unshift(e.reading.trim()+(e.latex?` (LaTeX: ${e.latex})`:''));if(!ss.length)return;lines.push(`[${pdf?n+'쪽 · ':''}${e.question?qLabel(e.question)+' · ':''}${notes}${e.type||'그림'}${e.linkState==='review'?' · 문항 연결 확인 필요':''}] `+ss.join(' '))})})});
   const els=pages.flatMap(([,r])=>r.elements),ns=els.flatMap(e=>e.sentences||[]).filter(s=>s.state==='review'&&s.text.trim()).length,nf=els.filter(e=>isF(e)&&e.fstate==='review').length;
   $('pending').hidden=!ns&&!nf;$('pending').textContent=`승인 대기 ${[ns&&`문장 ${ns}개`,nf&&`수식 ${nf}개`].filter(Boolean).join(', ')}는 아직 빠져 있어요`;
-  $('final').value=lines.join('\n\n')}
+  $('final').placeholder=one?(one.length?'이 문항에는 아직 승인한 문장이 없어요.':'이 쪽에는 보여 줄 문항이 없어요.'):'아직 승인한 문장이 없어요.';$('final').value=lines.join('\n\n')}
+let oneOnly=false;
+function setScope(v){oneOnly=v;$('scopeOne').setAttribute('aria-pressed',v);$('scopeAll').setAttribute('aria-pressed',!v);$('copyMsg').textContent='';updateFinal()}
+$('scopeOne').addEventListener('click',()=>setScope(true));$('scopeAll').addEventListener('click',()=>setScope(false));
 
 $('copy').addEventListener('click',()=>copyText($('final').value,$('final'),$('copyMsg')));
 
