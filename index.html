@@ -88,9 +88,9 @@ button[aria-expanded=true]{background:var(--gs);border-color:var(--g);color:var(
 .file input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
 .file:has(input:disabled){opacity:.5}
 .file:focus-within{outline:2px solid var(--g);outline-offset:2px}
-.work{flex:1;align-items:start;display:grid;grid-template-columns:220px minmax(0,1fr) minmax(420px,1.05fr);}
+.work{flex:1;align-items:start;display:grid;grid-template-columns:220px minmax(280px,var(--sa,1fr)) 8px minmax(400px,var(--sb,1.05fr));}
 /* 두 칸은 화면에 붙어 있고, 내용이 남은 높이보다 길 때만 그 칸 안에서 스크롤된다 */
-.side,.page{position:sticky;top:var(--top,0px);height:calc(100dvh - var(--top,0px) - var(--dock,0px))}
+.side,.page,.split{position:sticky;top:var(--top,0px);height:calc(100dvh - var(--top,0px) - var(--dock,0px))}
 
 /* 왼쪽: 문항 목록 */
 .side{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
@@ -123,7 +123,12 @@ button[aria-expanded=true]{background:var(--gs);border-color:var(--g);color:var(
 .sum .t-est{color:var(--yi)}.sum .t-con{color:var(--ri)}
 
 /* 가운데: 원본 */
-.page{background:var(--stage);display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line)}
+.page{background:var(--stage);display:flex;flex-direction:column;min-height:0}
+.split{display:grid;place-items:center;background:var(--panel);border:solid var(--line);border-width:0 1px;cursor:col-resize;touch-action:none;user-select:none}
+.split::before{content:"";width:2px;height:48px;border-radius:1px;background:var(--mute)}
+.split:is(:hover,:focus-visible,.drag){background:var(--gs)}
+.split:is(:hover,:focus-visible,.drag)::before{background:var(--g)}
+.split:focus-visible{outline-offset:-2px}
 .pager{display:flex;gap:6px;align-items:center;padding:6px 12px;border-bottom:1px solid var(--line);background:var(--panel)}
 .pager span{flex:1;font-weight:500}
 .pager button{width:32px;padding:0;font-size:18px;line-height:1}
@@ -256,6 +261,7 @@ button[aria-expanded=true]{background:var(--gs);border-color:var(--g);color:var(
 /* 좁거나 낮은 화면: 세로로 쌓기 */
 @media(max-width:1099px),(max-height:559px){
 html{scroll-padding:0}
+.split{display:none}
 .topbar,.side,.page,.qh,.rbar,.dock{position:static}
 .side,.page{height:auto}
 .work{grid-template-columns:minmax(0,1fr);grid-template-rows:none}
@@ -350,6 +356,7 @@ html{scroll-padding:0}
     <p class="pickmsg" id="pickMsg" hidden></p>
     <div class="stage" id="stage"><div class="cvwrap"><canvas id="cv" width="800" height="920" role="img" aria-label="올린 문제집 페이지"></canvas><div class="boxes" id="boxes" aria-hidden="true"></div><div class="sel" id="sel" hidden></div></div></div>
   </section>
+  <div class="split" id="split" role="separator" aria-orientation="vertical" aria-label="원본과 검토 패널 폭 조절" aria-valuemin="0" aria-valuemax="100" aria-valuenow="49" tabindex="0" title="끌어서 폭 조절, 두 번 누르면 원래대로"></div>
   <section class="panel" id="panel" aria-label="분석 결과">
     <div class="pscroll" id="pscroll">
       <p class="savednote" id="savedNote" hidden></p>
@@ -838,6 +845,22 @@ $('scopeOne').addEventListener('click',()=>setScope(true));$('scopeAll').addEven
 
 $('copy').addEventListener('click',()=>copyText($('final').value,$('final'),$('copyMsg')));
 
+// 원본과 검토 패널 사이 분할선. 비율은 이 변수에만 두고, 비어 있으면 처음 비율이다
+let split=null,grab=null;
+const MIN_PAGE=280,MIN_PANEL=400,bar=$('split'),work=document.querySelector('.work'),pageBox=document.querySelector('.page');
+function splitNow(){const a=pageBox.offsetWidth,w=a+$('panel').offsetWidth;return {a,w,lo:MIN_PAGE/w,hi:1-MIN_PANEL/w}}
+function syncSplit(){const {a,w,lo,hi}=splitNow();if(!w||!bar.offsetWidth)return;const pc=x=>Math.round(x*100);bar.setAttribute('aria-valuemin',pc(lo));bar.setAttribute('aria-valuemax',pc(hi));bar.setAttribute('aria-valuenow',pc(a/w));bar.setAttribute('aria-valuetext',`원본 ${pc(a/w)}%`)}
+function setSplit(p){const {lo,hi}=splitNow(),s=$('stage'),h=cv.offsetHeight,top=s.scrollTop;split=p==null?null:Math.min(hi,Math.max(lo,p));
+  if(split==null){work.style.removeProperty('--sa');work.style.removeProperty('--sb')}else{work.style.setProperty('--sa',split*100+'fr');work.style.setProperty('--sb',(1-split)*100+'fr')}
+  if(h)s.scrollTop=top*cv.offsetHeight/h;syncSplit()}
+bar.addEventListener('pointerdown',ev=>{if(ev.button||!ev.isPrimary)return;ev.preventDefault();bar.focus({preventScroll:true});bar.setPointerCapture(ev.pointerId);grab={x:ev.clientX,a:pageBox.offsetWidth};bar.classList.add('drag')});
+bar.addEventListener('pointermove',ev=>{if(grab&&ev.clientX!==grab.last){grab.last=ev.clientX;if(ev.clientX!==grab.x||grab.moved){grab.moved=true;setSplit((grab.a+ev.clientX-grab.x)/splitNow().w)}}});
+['pointerup','pointercancel','lostpointercapture'].forEach(t=>bar.addEventListener(t,()=>{grab=null;bar.classList.remove('drag')}));
+bar.addEventListener('dblclick',()=>setSplit(null));
+bar.addEventListener('keydown',ev=>{if(ev.altKey||ev.ctrlKey||ev.metaKey||ev.shiftKey)return;const {a,w,lo,hi}=splitNow(),p={ArrowLeft:a/w-.05,ArrowRight:a/w+.05,Home:lo,End:hi}[ev.key];if(p==null)return;ev.preventDefault();setSplit(p)});
+// 폭이 바뀌면 캔버스와 % 위치의 문항 상자는 CSS로 따라가고, 픽셀로 놓는 지정 상자만 다시 놓는다
+new ResizeObserver(()=>{syncSplit();if(pick&&!pick.start)drawSel(unionBox(pick.els))}).observe(cv);
+new ResizeObserver(syncSplit).observe($('panel'));
 function setBand(){const r=document.documentElement.style;r.setProperty('--top',$('topbar').offsetHeight+'px');r.setProperty('--dock',$('dock').offsetHeight+'px')}
 async function enterWork(m,key=''){mode=lastMode=m;apiKey=key;const no=noAI();$('boot').hidden=$('start').hidden=true;$('app').hidden=false;$('app').classList.toggle('noai',no);$('band').hidden=!no;$('band').classList.remove('ask');
   $('bandName').textContent=m==='demo'?'예시 모드':'API 키 없음';$('bandMsg').textContent=m==='demo'?'미리 만들어 둔 결과를 보고 있어요.':'결과를 보고 고칠 수 있지만 새로 분석할 수는 없어요.';
