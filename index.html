@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>점역 도우미</title>
-<meta name="claude:search" content="시각장애 학생용 문제집 점역을 돕는 웹 도구. 문제집 페이지를 올리면 AI가 그래프와 도형의 설명 초안을 만들고, 문장마다 표시된 정보·시각적 추정·해석/결론 태그와 정답 누설 경고를 붙여 점역교정사가 표시된 문장만 검토하게 한다. 대체 텍스트, 이미지 해설, 점자 교재 제작 보조 도구.">
+<meta name="claude:search" content="시각장애 학생용 문제집 점역을 돕는 웹 도구. 문제집 페이지를 올리면 AI가 그래프와 도형의 설명 초안을 만들고, 문장마다 표시된 정보·시각적 추정·해석/결론 태그와 정답 누설 경고를 붙여 점역교정사가 표시된 문장만 검토하게 한다. 승인한 설명과 MathML 수식을 점역용 HTML 파일로 저장한다. 대체 텍스트, 이미지 해설, 점자 교재 제작 보조 도구.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Space+Grotesk:wght@500&display=swap" rel="stylesheet">
 <style>
@@ -84,6 +84,8 @@ button:disabled{opacity:.5;cursor:default}
 .t-own{background:light-dark(#e6eefc,#14264a);color:light-dark(#1d4596,#a9c6ff)}
 .s .txt.own{border-color:var(--mute)}
 .txt[data-ph]:empty::before{content:attr(data-ph);color:var(--mute)}
+.mathv{overflow-x:auto;padding:8px 10px;font-size:20px}
+.mml{width:100%;min-height:96px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 10px;font-family:ui-monospace,Consolas,monospace;font-size:14px}
 .num{display:inline-flex;align-items:center;gap:6px;font-size:14px;color:var(--mute)}
 .num input{width:9ch;min-height:36px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:4px 8px}
 .num input:focus-visible{outline:3px solid var(--g);outline-offset:2px}
@@ -132,7 +134,9 @@ button:disabled{opacity:.5;cursor:default}
       <h2 style="font-size:20px;margin:8px 0">점역용 최종 텍스트</h2>
       <p class="note">승인한 문장과 수정한 문장만 모아요. 점역 프로그램에 붙여 넣어 쓰면 돼요.</p>
       <textarea id="final" aria-label="점역용 최종 텍스트" readonly></textarea>
-      <div class="row" style="margin-top:8px"><button type="button" id="copy">복사하기</button><span class="note" id="copyMsg" aria-live="polite"></span></div>
+      <div class="row" style="margin-top:8px"><button type="button" id="copy">복사하기</button><button type="button" class="pri" id="mkFile">점역용 파일 만들기</button><span class="note" id="copyMsg" aria-live="polite"></span></div>
+      <p class="note" id="fileMsg" aria-live="polite"></p>
+      <div id="fileBox" hidden><p class="note">아래 HTML을 복사해 메모장에 붙여 넣고, 이름 끝을 .html로 해서 저장해 주세요.</p><textarea id="fileSrc" aria-label="점역용 HTML 코드" readonly></textarea><div class="row"><button type="button" id="copyFile">HTML 복사</button><span class="note" id="copyFileMsg" aria-live="polite"></span></div></div>
     </div>
   </section>
 </main>
@@ -160,7 +164,7 @@ const DEMO_RESULT={elements:[{type:'그래프',question:'1',stem:'다음은 이�
 
 function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
 function status(t){$('status').textContent=t}
-function setBusy(v){busy=v;['run','runAll','cmp','file','demo','prev','next'].forEach(i=>$(i).disabled=v);document.querySelectorAll('#plist button,#out .lk').forEach(b=>b.disabled=v);if(v)cancelPick()}
+function setBusy(v){busy=v;['run','runAll','cmp','file','demo','prev','next','mkFile'].forEach(i=>$(i).disabled=v);document.querySelectorAll('#plist button,#out .lk').forEach(b=>b.disabled=v);if(v)cancelPick()}
 function key(){return pdf?pageNo:(isDemo?'demo':'img')}
 
 function drawDemo(){return new Promise(res=>{const img=new Image();img.onload=()=>{cv.width=800;cv.height=560;ctx.drawImage(img,0,0);res()};img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(DEMO_SVG)})}
@@ -169,12 +173,12 @@ async function show(n){cancelPick();pageNo=n;await renderPdfPage(n);result=resul
 
 function drawList(){const box=$('plist');box.replaceChildren();if(!pdf)return;for(let i=1;i<=pageCount;i++){const r=results[i];const b=el('button');b.type='button';b.disabled=busy;if(i===pageNo)b.setAttribute('aria-current','true');let lbl=`${i}쪽`,cls='';if(r==='busy'){lbl+=' 분석 중';}else if(r&&r.error){lbl+=' 실패';cls='warnp'}else if(r){const n=r.elements.filter(e=>!e.manual).length,l=r.elements.reduce((a,e)=>a+(e.sentences||[]).filter(s=>s.leak).length,0);if(!n){lbl+=' 그림 없음';cls='none'}else{lbl+=` 그림 ${n}`+(l?` · 경고 ${l}`:'');cls=l?'warnp':'okp'}}b.append(el('span',cls,lbl));b.addEventListener('click',()=>show(i));box.append(b)}}
 
-$('file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;cancelPick();status('파일을 여는 중이에요…');try{isDemo=false;for(const k in results)delete results[k];result=null;$('answer').value='';$('out').replaceChildren();$('sum').replaceChildren();$('cmpOut').replaceChildren();updateFinal();if(f.type==='application/pdf'){if(!window.pdfjsLib)throw new Error('PDF 도구를 불러오지 못했어요. 페이지를 이미지로 캡처해서 올려 주세요.');pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;pageCount=pdf.numPages;await show(1)}else{pdf=null;const url=URL.createObjectURL(f);await new Promise((res,rej)=>{const img=new Image();img.onload=()=>{const s=Math.min(1,1600/Math.max(img.width,img.height));cv.width=Math.round(img.width*s);cv.height=Math.round(img.height*s);ctx.drawImage(img,0,0,cv.width,cv.height);URL.revokeObjectURL(url);res()};img.onerror=rej;img.src=url});$('pinfo').textContent='이미지 1장';result=null;$('out').replaceChildren();$('sum').replaceChildren();drawList()}
+$('file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;cancelPick();status('파일을 여는 중이에요…');try{isDemo=false;for(const k in results)delete results[k];result=null;docName=f.name.replace(/\.[^.]+$/,'')||'문제집';$('fileBox').hidden=true;$('fileSrc').value=$('fileMsg').textContent='';$('answer').value='';$('out').replaceChildren();$('sum').replaceChildren();$('cmpOut').replaceChildren();updateFinal();if(f.type==='application/pdf'){if(!window.pdfjsLib)throw new Error('PDF 도구를 불러오지 못했어요. 페이지를 이미지로 캡처해서 올려 주세요.');pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;pageCount=pdf.numPages;await show(1)}else{pdf=null;const url=URL.createObjectURL(f);await new Promise((res,rej)=>{const img=new Image();img.onload=()=>{const s=Math.min(1,1600/Math.max(img.width,img.height));cv.width=Math.round(img.width*s);cv.height=Math.round(img.height*s);ctx.drawImage(img,0,0,cv.width,cv.height);URL.revokeObjectURL(url);res()};img.onerror=rej;img.src=url});$('pinfo').textContent='이미지 1장';result=null;$('out').replaceChildren();$('sum').replaceChildren();drawList()}
   $('cmpOut').replaceChildren();$('sampleNote').hidden=true;updateFinal();status(pdf?`${pageCount}쪽짜리 PDF예요. "전체 페이지 분석"으로 한 번에 보거나, 페이지를 골라 "이 페이지 분석"을 누르세요.`:'"이 페이지 분석"을 누르세요.')}catch(err){status('파일을 열지 못했어요: '+err.message)}});
 
 $('prev').addEventListener('click',()=>{if(pdf&&pageNo>1)show(pageNo-1)});
 $('next').addEventListener('click',()=>{if(pdf&&pageNo<pageCount)show(pageNo+1)});
-$('demo').addEventListener('click',async()=>{cancelPick();pdf=null;isDemo=true;await drawDemo();$('pinfo').textContent='예시 문항';$('answer').value='4';result=initStates(JSON.parse(JSON.stringify(DEMO_RESULT)),'workbook');render();drawList();$('cmpOut').replaceChildren();$('sampleNote').hidden=false;status('예시 문항이에요. "이 페이지 분석"을 누르면 AI가 새로 분석해요.')});
+$('demo').addEventListener('click',async()=>{cancelPick();pdf=null;isDemo=true;await drawDemo();$('pinfo').textContent=docName='예시 문항';$('fileBox').hidden=true;$('fileSrc').value=$('fileMsg').textContent='';$('answer').value='4';result=initStates(JSON.parse(JSON.stringify(DEMO_RESULT)),'workbook');render();drawList();$('cmpOut').replaceChildren();$('sampleNote').hidden=false;status('예시 문항이에요. "이 페이지 분석"을 누르면 AI가 새로 분석해요.')});
 
 function pageBlob(){return new Promise(r=>cv.toBlob(r,'image/png'))}
 
@@ -201,7 +205,8 @@ ${$('answer').value.trim()?'참고용 정답(누설 판단에만 쓰고, 문항 
 function buildPrompt(){return `너는 시각장애 학생용 점자 교재를 만드는 점역교정사를 돕는 보조 도구다. 첨부한 이미지는 교재의 한 페이지다.
 할 일: 페이지 안의 그림, 그래프, 도형, 표, 수식(별도로 놓인 수식 블록), 사진·삽화를 모두 찾아 각각 시각장애 학생에게 읽어 줄 설명 문장(한국어)을 쓴다. 본문 글자는 다시 옮기지 않는다. 글자만 있는 페이지이거나 설명할 시각 자료가 없으면 elements를 빈 배열 []로 두고 notes에 "설명할 그림·그래프·표·수식 없음"이라고 쓴다.
 설명 원칙(국제 평가용 이미지 설명 지침 기반): 학생이 알아야 할 정보를 빠짐없이, 간결하고 분명하게, 큰 구조에서 세부로 순서대로 쓴다. 표는 머리글을 먼저 말하고 한 행씩 풀어 쓴다.
-수식: 문제 속 수식(문장 안의 짧은 수식 포함)은 type을 "수식"으로 하나씩 따로 만들고, latex에 정확한 LaTeX, reading에 읽는 순서대로 풀어 쓴 한국어 문장(예: "x 제곱 더하기 2 x 빼기 3은 0"), confidence에 인식 확신도("높음" 또는 "확인 필요")를 쓴다. 글자가 흐리거나 첨자·분수 구조가 애매하면 반드시 "확인 필요"로 하고 reason에 이유를 쓴다. 수식 element의 sentences는 빈 배열로 둬도 된다.
+수식: 문제 속 수식(문장 안의 짧은 수식 포함)은 type을 "수식"으로 하나씩 따로 만들고, latex에 정확한 LaTeX, mathml에 latex와 똑같은 수식을 나타내는 표시용(Presentation) MathML, reading에 읽는 순서대로 풀어 쓴 한국어 문장(예: "x 제곱 더하기 2 x 빼기 3은 0"), confidence에 인식 확신도("높음" 또는 "확인 필요")를 쓴다. 글자가 흐리거나 첨자·분수 구조가 애매하면 반드시 "확인 필요"로 하고 reason에 이유를 쓴다. 수식 element의 sentences는 빈 배열로 둬도 된다.
+mathml은 <math xmlns="http://www.w3.org/1998/Math/MathML">로 시작해 </math>로 끝나는 올바른 XML이어야 한다. 글자는 반드시 mi(변수·함수 이름), mn(수), mo(연산자·괄호), mtext(글) 안에 넣는다. &times; 같은 이름 엔티티 대신 유니코드 문자를 쓰고, 괄호는 mfenced 대신 mo로 쓰며, semantics·annotation·style은 쓰지 않는다. 문제에 없는 계산 결과나 답은 넣지 않는다.
 문항 연결: 한 페이지에 문항이 여러 개일 수 있다. 그림·수식 하나마다 어느 문항에 속하는지 정해 다음 값을 쓴다.
 - question: 인쇄된 문항 번호만 쓴다(예: "3"). (1), (2) 같은 소문항은 큰 문항 번호로 쓴다. 여러 문항이 함께 쓰는 자료는 "1~2"처럼 쓴다. "예제 1", "유제 1"처럼 이름이 붙은 번호는 이름까지 쓴다. 어느 문항에도 속하지 않으면 빈 문자열.
 - stem: 그 문항 발문의 앞부분을 20자 정도 그대로 옮긴다. 문항이 없으면 빈 문자열.
@@ -215,12 +220,32 @@ ${MODE_RULE[$('mode').value]}
 ${$('rules').value.trim()?'이 문제집 전용 규칙(반드시 따른다): '+$('rules').value.trim():''}
 ${$('answer').value.trim()?'참고용 정답(학생에게 절대 노출 금지. 문항 번호가 적힌 답은 그 번호 문항의 누설 판단에만 쓴다): '+$('answer').value.trim():''}
 반드시 아래 JSON 형식으로만 답한다:
-{"elements":[{"type":"그래프|도형|표|수식|사진·삽화","question":"속한 문항 번호 또는 빈 문자열","stem":"문항 발문 앞부분 20자 정도","region":{"x":0.05,"y":0.1,"w":0.42,"h":0.35},"linkConfidence":"높음|확인 필요","linkReason":"문항 연결이 애매한 이유(없으면 빈 문자열)","summary":"한 줄 요약","latex":"수식일 때만","reading":"수식일 때만","confidence":"수식일 때만: 높음|확인 필요","reason":"수식 확인 필요 이유(없으면 빈 문자열)","sentences":[{"text":"설명 문장","tag":"표시된 정보|시각적 추정|해석·결론","leak":false,"reason":"태그·경고 이유(없으면 빈 문자열)","alternative":"대안 문장(없으면 빈 문자열)"}]}],"notes":"점역교정사에게 남길 말(없으면 빈 문자열)"}`}
+{"elements":[{"type":"그래프|도형|표|수식|사진·삽화","question":"속한 문항 번호 또는 빈 문자열","stem":"문항 발문 앞부분 20자 정도","region":{"x":0.05,"y":0.1,"w":0.42,"h":0.35},"linkConfidence":"높음|확인 필요","linkReason":"문항 연결이 애매한 이유(없으면 빈 문자열)","summary":"한 줄 요약","latex":"수식일 때만","mathml":"수식일 때만: <math>…</math>","reading":"수식일 때만","confidence":"수식일 때만: 높음|확인 필요","reason":"수식 확인 필요 이유(없으면 빈 문자열)","sentences":[{"text":"설명 문장","tag":"표시된 정보|시각적 추정|해석·결론","leak":false,"reason":"태그·경고 이유(없으면 빈 문자열)","alternative":"대안 문장(없으면 빈 문자열)"}]}],"notes":"점역교정사에게 남길 말(없으면 빈 문자열)"}`}
 
 async function sampleNs(){if(sampleApi===null&&window.claude?.use){try{sampleApi=await window.claude.use('sample')}catch{sampleApi=false}}return sampleApi||null}
 async function ask(prompt,blob,asJson){const s=await sampleNs();if(!s)throw new Error('AI에 연결할 수 없어요. 웹 브라우저에서 claude.ai에 로그인한 뒤 이 페이지 주소로 열어 주세요.');if(asJson)return s.json(prompt,{images:[blob],modelTier:'complex'});return (await s(prompt,{images:[blob],modelTier:'default'})).text}
 function errMsg(err){return err?.code==='rate_limited'?'요청이 많아요. 잠시 뒤에 다시 눌러 주세요.':err?.code==='not_granted'?'AI 사용 권한이 없어요.':(err?.message||String(err))}
 
+const MNS='http://www.w3.org/1998/Math/MathML',M_TOKEN=['mi','mn','mo','mtext','ms'],M_KIDS={mfrac:2,mroot:2,msub:2,msup:2,munder:2,mover:2,msubsup:3,munderover:3},
+M_TAGS=new Set([...M_TOKEN,...Object.keys(M_KIDS),'math','mrow','mspace','msqrt','mstyle','mpadded','mphantom','menclose','mmultiscripts','mprescripts','none','mtable','mtr','mtd']),
+M_ATTRS=new Set('mathvariant stretchy fence separator accent accentunder linethickness columnalign rowalign columnspan rowspan columnlines rowlines frame notation displaystyle scriptlevel lspace rspace width height depth voffset largeop movablelimits symmetric form minsize maxsize'.split(' '));
+function isF(e){return !!(e.latex||e.reading||e.mathml)}
+function esc(s){return String(s).replace(/[&<>"'\u00a0\u2061-\u2064]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]||'&#x'+c.charCodeAt(0).toString(16)+';'))}
+// AI가 준 MathML을 허용한 태그·속성만으로 다시 만든다. 구조가 틀리면 조용히 고치지 않고 오류로 돌려준다.
+function parseMath(src){let s=String(src??'').trim();if(!s)return {err:'MathML이 없어요.'};
+  s=s.replace(/&(?!(?:amp|lt|gt|quot|apos);)[a-z]\w*;/gi,m=>{const a=document.createElement('textarea');a.innerHTML=m;return a.value===m?m:esc(a.value)});if(!/\sxmlns\s*=/.test(s))s=s.replace(/^<math/,'<math xmlns="'+MNS+'"');
+  const d=new DOMParser().parseFromString(s,'application/xml'),root=d.documentElement;if(d.getElementsByTagName('parsererror').length)return {err:'MathML 태그가 올바르게 닫히지 않았어요.'};if(root.localName!=='math')return {err:'<math>로 시작하지 않아요.'};
+  try{const walk=(n,top)=>{const k=n.localName,kids=[...n.children];if(!M_TAGS.has(k)||(k==='math'&&!top))throw new Error(`지원하지 않는 태그예요: ${k}`);if(M_KIDS[k]&&kids.length!==M_KIDS[k])throw new Error(`${k} 안의 항목 수가 맞지 않아요.`);
+      const token=M_TOKEN.includes(k);if(token&&kids.length)throw new Error(`${k} 안에는 글자만 넣을 수 있어요.`);if(!token&&[...n.childNodes].some(c=>(c.nodeType===3||c.nodeType===4)&&c.data.trim()))throw new Error(`${k} 안의 글자가 mi·mn·mo로 묶여 있지 않아요.`);
+      const at=top?` xmlns="${MNS}" display="block"`:[...n.attributes].filter(a=>M_ATTRS.has(a.name)).map(a=>` ${a.name}="${esc(a.value)}"`).join('');return `<${k}${at}>${token?esc(n.textContent.trim()||n.textContent):kids.map(c=>walk(c)).join('')}</${k}>`};
+    const xml=walk(root,true);return root.textContent.trim()?{xml}:{err:'MathML 내용이 비어 있어요.'}}catch(err){return {err:err.message}}}
+function mathNode(xml){return document.importNode(new DOMParser().parseFromString(xml,'application/xml').documentElement,true)}
+async function copyText(text,field,msg){try{await navigator.clipboard.writeText(text);msg.textContent='복사했어요.'}catch{field.select();msg.textContent='복사가 막혀 있어요. 선택된 글을 직접 복사해 주세요.'}}
+function mathBox(e,touch){const box=el('div'),view=el('div','mathv'),ta=el('textarea','mml'),warn=el('div','warn'),sync=el('div','note','읽기 텍스트를 고쳤어요. MathML도 같은 수식인지 확인해 주세요.'),row=el('div','row'),b=el('button',null,'MathML 복사'),msg=el('span','note');b.type='button';msg.setAttribute('aria-live','polite');
+  ta.value=e.mathml||'';ta.spellcheck=false;ta.setAttribute('aria-label','MathML 코드, 직접 고칠 수 있어요');
+  const show=()=>{const m=parseMath(e.mathml);view.replaceChildren();view.hidden=!m.xml;if(m.xml)view.append(mathNode(m.xml));warn.hidden=!m.err;warn.textContent=m.err?m.err+' 고치지 않으면 점역용 파일에는 읽기 텍스트와 LaTeX가 들어가요.':'';b.disabled=!e.mathml;sync.hidden=!e.mathStale};
+  ta.addEventListener('input',()=>{e.mathml=ta.value.trim();e.mathStale=false;msg.textContent='';show();touch()});b.addEventListener('click',()=>copyText(ta.value,ta,msg));
+  row.append(b,msg);box.append(el('div','note','MathML'),view,ta,warn,sync,row);show();box._show=show;return box}
 function normQ(q){return String(q??'').normalize('NFKC').trim().replace(/^(문제|문항)\s*/,'').replace(/\s*번(\s*문항)?$/,'').replace(/\.$/,'').replace(/^0+(?=\d)/,'').replace(/^(없음|-)$/,'')}
 function qLabel(q){return /^[\d~,\-() ]+$/.test(q)?q+'번':q}
 function cmpQ(a,b){return !a.question-!b.question||a.question.localeCompare(b.question,'ko',{numeric:true})}
@@ -228,7 +253,7 @@ function sortQ(els){return [...els].sort(cmpQ)}
 function normBox(b){if(!b)return null;const v=[b.x,b.y,b.w,b.h].map(Number);if(!v.every(n=>Number.isFinite(n)&&n>=-.05&&n<=1.05))return null;const x=Math.max(0,v[0]),y=Math.max(0,v[1]),w=Math.min(v[2],1-x),h=Math.min(v[3],1-y);return w<.02||h<.01?null:{x,y,w,h}}
 function unionBox(els){const bs=els.map(e=>e.region).filter(Boolean);if(!bs.length)return null;const x=Math.min(...bs.map(b=>b.x)),y=Math.min(...bs.map(b=>b.y));return {x,y,w:Math.max(...bs.map(b=>b.x+b.w))-x,h:Math.max(...bs.map(b=>b.y+b.h))-y}}
 function groupQ(els){const gs=[];sortQ(els).forEach(e=>{const g=gs[gs.length-1];if(g&&e.question&&g[0].question===e.question)g.push(e);else gs.push([e])});return gs}
-function initStates(r,mode){r.mode=mode;(r.elements||[]).forEach(e=>{e.question=normQ(e.question);e.stem=String(e.stem??'').trim();e.region=normBox(e.region);if(e.linkState==null)e.linkState=e.linkConfidence==='높음'&&(e.question||mode!=='workbook')?'ok':'review';if((e.latex||e.reading)&&e.fstate==null)e.fstate=e.confidence==='높음'?'ok':'review';(e.sentences||[]).forEach(s=>{if(s.state==null)s.state=(s.leak||s.tag!=='표시된 정보')?'review':'ok'})});return r}
+function initStates(r,mode){r.mode=mode;(r.elements||[]).forEach(e=>{e.question=normQ(e.question);e.stem=String(e.stem??'').trim();e.region=normBox(e.region);if(e.linkState==null)e.linkState=e.linkConfidence==='높음'&&(e.question||mode!=='workbook')?'ok':'review';if(isF(e)){const m=parseMath(e.mathml);e.mathml=m.xml||String(e.mathml??'').trim()}if(isF(e)&&e.fstate==null)e.fstate=e.confidence==='높음'?'ok':'review';(e.sentences||[]).forEach(s=>{if(s.state==null)s.state=(s.leak||s.tag!=='표시된 정보')?'review':'ok'})});return r}
 async function analyzeCurrent(){const mode=$('mode').value;const r=await ask(buildPrompt(),await pageBlob(),true);if(!r||!Array.isArray(r.elements))throw new Error('결과 형식이 올바르지 않아요');return initStates(r,mode)}
 
 $('run').addEventListener('click',async()=>{if(busy)return;setBusy(true);status('AI가 그림을 읽고 설명을 만드는 중이에요… (30초~1분 정도 걸려요)');
@@ -291,7 +316,7 @@ function sentBox(s,e){const box=el('div','s'+(s.leak?' leak':'')),top=el('div','
   if(s.alternative)btn('대안 적용',()=>{const a=s.alternative.trim();if(a.startsWith('(삭제)')){s.state='removed';sync()}else{const v=a.replace(/^\(삭제 권장\)\s*/,'');txt.textContent=v;changed(v,'대안 적용')}});
   btn('빼기',()=>{s.state='removed';sync()});
   ck.addEventListener('click',()=>checkSent(s,e,box,ck));acts.append(ck,stateLbl);box.append(acts);sync();return box}
-function drawSum(){const sum=$('sum'),els=result.elements,ss=els.flatMap(e=>e.sentences||[]),fs=els.filter(e=>e.latex||e.reading),chip=(cls,label,n,always)=>{if(n||always)sum.append(el('span','chip '+cls,`${label} ${n}`))};sum.replaceChildren();
+function drawSum(){const sum=$('sum'),els=result.elements,ss=els.flatMap(e=>e.sentences||[]),fs=els.filter(isF),chip=(cls,label,n,always)=>{if(n||always)sum.append(el('span','chip '+cls,`${label} ${n}`))};sum.replaceChildren();
   chip('t-shown','문항',new Set(els.map(e=>e.question).filter(Boolean)).size);chip('t-est','문항 연결 확인 필요',els.filter(e=>e.linkState==='review').length);
   Object.keys(TAGS).forEach(k=>chip(TAGS[k],k,ss.filter(s=>s.tag===k).length,k!=='점역사 작성'));
   chip('t-shown','수식',fs.length);chip('t-est','수식 확인 필요',fs.filter(e=>e.confidence!=='높음').length);chip('t-con','정답 누설 경고',ss.filter(s=>s.leak).length,true)}
@@ -303,21 +328,60 @@ function render(){cancelPick();const out=$('out');out.replaceChildren();const su
     if(e.linkState==='review'){h.append(el('span','chip t-est','문항 연결 확인 필요'));card.append(el('p','note',e.linkReason||(e.question?'AI가 이 자료의 문항을 확신하지 못했어요.':'어느 문항의 자료인지 찾지 못했어요.')));const lr=el('div','row'),lb=el('button','lk',e.question?`${qLabel(e.question)} 문항이 맞아요`:'문항 없는 자료가 맞아요');lb.type='button';lb.addEventListener('click',()=>{if(busy)return;e.linkState='ok';render();focusOn('numIn',e);status('문항 연결을 확인했어요.')});lr.append(lb);card.append(lr)}
     if(e.recheck)card.append(el('p','warn','문항이 바뀌었어요. 정답 누설 판단은 이전 문항 기준이라 자동 승인을 풀었으니, 문장을 다시 확인하고 승인해 주세요.'));
     if(g.length>1)card.append(numEditor([e],'이 자료만 다른 문항으로'));
-    if(e.latex||e.reading){const fb=el('div','s'+(e.confidence==='높음'?'':' leak'));const tp=el('div','row');tp.append(el('span','chip '+(e.confidence==='높음'?'t-shown':'t-est'),'인식 '+(e.confidence||'확인 필요')));fb.append(tp);
+    if(isF(e)){const fb=el('div','s'+(e.confidence==='높음'?'':' leak'));const tp=el('div','row');tp.append(el('span','chip '+(e.confidence==='높음'?'t-shown':'t-est'),'인식 '+(e.confidence||'확인 필요')));fb.append(tp);
       if(e.latex){const pre=el('code','alt',e.latex);pre.style.display='block';pre.style.overflowWrap='anywhere';fb.append(el('div','note','LaTeX (수식 변환 도구 입력용)'),pre)}
       const rd=el('div','txt',e.reading||'');rd.contentEditable='true';rd.setAttribute('role','textbox');rd.setAttribute('aria-label','수식 읽기 텍스트, 직접 고칠 수 있어요');fb.append(el('div','note','읽기 텍스트'),rd);if(e.reason)fb.append(el('div','warn',e.reason));
-      const fl=el('span','ok',e.fstate==='ok'?'승인됨':'');const fa=el('div','row');const fo=el('button',null,'승인');fo.type='button';fo.addEventListener('click',()=>{e.fstate='ok';fl.textContent='승인됨';updateFinal()});rd.addEventListener('input',()=>{e.reading=rd.textContent;e.fstate='ok';fl.textContent='수정함';updateFinal()});fa.append(fo,fl);fb.append(fa);card.append(fb);}
+      const fl=el('span','ok',e.fstate==='ok'?'승인됨':'');const mb=mathBox(e,()=>{e.fstate='ok';fl.textContent='수정함';updateFinal()});fb.append(mb);const fa=el('div','row');const fo=el('button',null,'승인');fo.type='button';fo.addEventListener('click',()=>{e.fstate='ok';fl.textContent='승인됨';updateFinal()});rd.addEventListener('input',()=>{e.reading=rd.textContent;e.fstate='ok';e.mathStale=!!e.mathml;mb._show();fl.textContent='수정함';updateFinal()});fa.append(fo,fl);fb.append(fa);card.append(fb);}
     (e.sentences||[]).forEach(s=>card.append(sentBox(s,e)));
     sec.append(card)})});
   if(result.notes)out.append(el('p','note','AI 메모: '+result.notes));
   drawSum();updateFinal()}
 
-function updateFinal(){const lines=[];const pages=pdf?Object.keys(results).map(Number).filter(n=>results[n]&&results[n].elements).sort((a,b)=>a-b).map(n=>[n,results[n]]):(result?[[0,result]]:[]);
-  pages.forEach(([n,r])=>{if(r.error){lines.push(`[${n}쪽] 분석 실패 – 다시 분석 필요`);return}if(!r.elements.length){if(pdf)lines.push(`[${n}쪽] 설명할 그림·그래프·표·수식 없음`);return}sortQ(r.elements).forEach(e=>{const ss=(e.sentences||[]).filter(s=>s.state==='ok'||s.state==='edited').map(s=>s.text.trim()).filter(Boolean);if(e.reading&&e.fstate==='ok')ss.unshift(e.reading.trim()+(e.latex?` (LaTeX: ${e.latex})`:''));if(!ss.length)return;lines.push(`[${pdf?n+'쪽 · ':''}${e.question?qLabel(e.question)+' · ':''}${e.type||'그림'}${e.linkState==='review'?' · 문항 연결 확인 필요':''}] `+ss.join(' '))})});
+function pageList(){return pdf?Object.keys(results).map(Number).filter(n=>results[n]&&results[n].elements).sort((a,b)=>a-b).map(n=>[n,results[n]]):(result?[[0,result]]:[])}
+function okSents(e){return (e.sentences||[]).filter(s=>s.state==='ok'||s.state==='edited').map(s=>s.text.trim()).filter(Boolean)}
+let docName='예시 문항';
+function buildFile(){let count=0;const miss={sent:0,form:0,math:0,link:0,fail:0,stale:0},title=esc(docName)+' 점역용 자료',body=[];
+  pageList().forEach(([n,r])=>{if(r.error){miss.fail++;return}const secs=[];
+    groupQ(r.elements).forEach(g=>{const parts=[];g.forEach(e=>{const out=[];
+      if(isF(e)){if(e.fstate==='ok'){const m=parseMath(e.mathml),read=(e.reading||'').trim();if(m.xml){out.push('<div class="math">'+m.xml.replace(' display="block"',' display="block"'+(read?` alttext="${esc(read)}"`:''))+'</div>');if(e.mathStale)miss.stale++}else if(read||e.latex){miss.math++;out.push(`<p>${esc(read)}${e.latex?` (LaTeX: ${esc(e.latex)})`:''}</p>`)}}else miss.form++}
+      miss.sent+=(e.sentences||[]).filter(s=>s.state==='review').length;okSents(e).forEach(s=>out.push(`<p>${esc(s)}</p>`));
+      if(!out.length)return;count++;const link=e.linkState==='review';if(link)miss.link++;parts.push(`<h4>${esc(e.type||'그림')}${link?' (문항 연결 확인 필요)':''}</h4>`,...out)});
+      if(parts.length)secs.push(`<section>\n<h3>${g[0].question?esc(qLabel(g[0].question))+' 문항':'문항 번호 없음'}</h3>`,...parts,'</section>')});
+    if(secs.length)body.push('<section>',...(pdf?[`<h2>${n}쪽</h2>`]:[]),...secs,'</section>')});
+  const todo=pdf?pageCount-pageList().length:0,notes=[miss.sent&&`승인하지 않은 문장 ${miss.sent}개 제외`,miss.form&&`승인하지 않은 수식 ${miss.form}개 제외`,miss.fail&&`분석 실패 ${miss.fail}쪽 제외`,todo&&`분석하지 않은 ${todo}쪽 제외`,miss.math&&`MathML 대신 읽기 텍스트로 넣은 수식 ${miss.math}개`,miss.stale&&`읽기 텍스트만 고쳐 MathML 확인이 필요한 수식 ${miss.stale}개`,miss.link&&`문항 연결 확인이 필요한 자료 ${miss.link}개`].filter(Boolean);
+  // 태그 글자를 쪼개 두는 이유: 이 페이지 자체의 태그로 잘못 인식되지 않게 하려고
+  return {count,notes,html:`<!${'DOCTYPE'} html>
+<${'html'} lang="ko">
+<${'head'}>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<${'title'}>${title}<\/title>
+<${'style'}>body{max-width:44em;margin:2em auto;padding:0 1em;font:1.1em/1.7 sans-serif}h2{margin-top:2em;border-bottom:1px solid}.math{margin:1em 0;overflow-x:auto}<\/style>
+<\/head>
+<${'body'}>
+<h1>${title}</h1>
+${body.join('\n')}
+<\/body>
+<\/html>
+`}}
+let dlP=null;
+function getDownloads(){if(!window.claude?.use)return Promise.resolve(null);dlP??=Promise.resolve(window.claude.use('downloads')).catch(()=>null);return Promise.race([dlP,new Promise(r=>setTimeout(()=>r(null),8000))])}
+$('mkFile').addEventListener('click',async()=>{if(busy)return;const msg=$('fileMsg');$('fileBox').hidden=true;$('copyFileMsg').textContent='';const f=buildFile();if(!f.count){msg.textContent='승인된 내용이 없어서 파일을 만들지 않았어요.'+(f.notes.length?' ('+f.notes.join(', ')+')':'');return}
+  const tail=f.notes.length?' 확인하세요: '+f.notes.join(', ')+'.':'',filename=`점역용_${docName.replace(/[\\/:*?"<>|]/g,'_').slice(0,60)}.html`;msg.textContent='파일을 만드는 중이에요…';$('mkFile').disabled=true;
+  try{if(!window.claude?.use){const a=el('a'),u=URL.createObjectURL(new Blob([f.html],{type:'text/html'}));a.href=u;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(u),10000);msg.textContent='점역용 파일을 내려받았어요.'+tail;return}
+    const d=await getDownloads();if(!d?.save)throw new Error('unavailable');await d.save({filename,data:f.html});msg.textContent='점역용 파일을 저장했어요.'+tail}
+  catch(err){if(err?.code==='declined'){msg.textContent='저장을 취소했어요.';return}if(err?.code==='rate_limited'){msg.textContent='저장 창이 이미 열려 있거나 요청이 많아요. 잠시 뒤에 다시 눌러 주세요.';return}
+    $('fileSrc').value=f.html;$('fileBox').hidden=false;msg.textContent='여기서는 파일을 바로 저장할 수 없어서 HTML 코드를 대신 보여 드려요.'+tail}
+  finally{$('mkFile').disabled=busy}});
+$('copyFile').addEventListener('click',()=>copyText($('fileSrc').value,$('fileSrc'),$('copyFileMsg')));
+
+function updateFinal(){const lines=[];const pages=pageList();
+  pages.forEach(([n,r])=>{if(r.error){lines.push(`[${n}쪽] 분석 실패 – 다시 분석 필요`);return}if(!r.elements.length){if(pdf)lines.push(`[${n}쪽] 설명할 그림·그래프·표·수식 없음`);return}sortQ(r.elements).forEach(e=>{const ss=okSents(e);if(e.reading&&e.fstate==='ok')ss.unshift(e.reading.trim()+(e.latex?` (LaTeX: ${e.latex})`:''));if(!ss.length)return;lines.push(`[${pdf?n+'쪽 · ':''}${e.question?qLabel(e.question)+' · ':''}${e.type||'그림'}${e.linkState==='review'?' · 문항 연결 확인 필요':''}] `+ss.join(' '))})});
   $('final').value=lines.join('\n\n')}
 
-$('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('final').value);$('copyMsg').textContent='복사했어요.'}catch{$('final').select();$('copyMsg').textContent='복사가 막혀 있어요. 선택된 글을 직접 복사해 주세요.'}});
+$('copy').addEventListener('click',()=>copyText($('final').value,$('final'),$('copyMsg')));
 
+getDownloads();
 drawDemo().then(()=>{$('answer').value=$('answer').value||'4';result=initStates(JSON.parse(JSON.stringify(DEMO_RESULT)),'workbook');render()});
 }
 </script>
