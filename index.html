@@ -34,27 +34,35 @@ button:disabled{opacity:.5;cursor:default}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 /* 시작 화면 */
-.hero{background:var(--panel);border-bottom:1px solid var(--line);padding:40px clamp(16px,4vw,40px)}
+.hero{background:var(--panel);border-bottom:1px solid var(--line);padding:20px clamp(16px,4vw,40px)}
 .wrap{max-width:960px;margin:0 auto}
 .hero h1{font-size:20px}
-.hero .lead{max-width:none;margin-top:12px;font-size:clamp(22px,3vw,29px);font-weight:700;line-height:1.4;color:var(--ink)}
+.hero .lead{margin-top:6px;font-size:clamp(22px,3vw,29px);font-weight:700;line-height:1.4;color:var(--ink)}
 #start{word-break:keep-all;overflow-wrap:break-word}
-.hero p{margin-top:8px;max-width:760px;font-size:16px;color:var(--mute)}
+.hero p{margin-top:6px;font-size:15px;color:var(--mute)}
 .smain{padding:0 clamp(16px,4vw,40px)}
-.flow{padding:24px 0 28px}
-.flow h2{font-size:18px;margin-bottom:12px}
+.hero em{font-style:normal;color:light-dark(#2563EB,#8fb4ff)}
+.cta{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.cta button{min-height:40px;padding:0 16px}
+.flow{padding:14px 0 20px}
+.flow h2{font-size:16px;margin-bottom:8px}
 .steps{--gap:30px;list-style:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.8fr) minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto;gap:0 var(--gap);margin:0;padding:0}
 .steps>li{display:grid;grid-row:span 2;grid-template-rows:subgrid}
-.stp{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px;display:grid;gap:4px;align-content:start}
+.stp{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:10px 12px;display:grid;gap:2px;align-content:start}
 .stp b{display:flex;gap:8px;align-items:center;font-size:15px}
 .stp i{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:12px;line-height:1;background:var(--mute);color:var(--panel)}
 .stp>span{color:var(--mute)}
 .steps li+li .stp::before{content:"→";content:"→" / "";position:absolute;right:calc(100% + 1px);top:50%;width:var(--gap);translate:0 -50%;text-align:center;font-size:18px;line-height:1;color:var(--mute)}
-.stp.us{background:var(--gs);border:2px solid var(--g);padding:13px}
+.stp.us{background:var(--gs);border:2px solid var(--g);padding:9px 11px}
+.eg{display:flex;align-items:center;gap:8px;margin-top:6px;color:var(--mute)}
+.eg>span{white-space:nowrap}
+.eg .pic{background:#fff;color:#1F2328;border:1px solid #D0D4D9;border-radius:4px;padding:4px 10px;font:italic 16px/1.4 "Cambria Math",Cambria,"Times New Roman",serif}
+.eg .tx{display:grid;color:var(--ink);font:12.5px/1.4 ui-monospace,Consolas,monospace}
+.eg small{font:11.5px/1.3 "Noto Sans KR",system-ui,sans-serif;color:var(--mute)}
 .stp.us i{background:var(--g);color:#fff}
 .stp.us>span{color:var(--ink)}
 .stp .badge{justify-self:start;margin-top:6px;padding:2px 8px;border-radius:4px;background:var(--g);color:#fff;font-size:12px;font-weight:700}
-.does{list-style:disc;margin:10px 0 0;padding:0 0 0 18px;display:grid;gap:4px;align-content:start}
+.does{list-style:disc;margin:8px 0 0;padding:0 0 0 18px;display:grid;gap:1px;align-content:start}
 .does li::marker{color:var(--g)}
 .src{padding:0 0 28px;font-size:12px;color:var(--mute)}
 .ways{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;padding-bottom:40px}
@@ -319,14 +327,15 @@ html{scroll-padding:0}
 <div id="start">
   <header class="hero"><div class="wrap">
     <h1 id="startTitle" tabindex="-1">점역 도우미</h1>
-    <p class="lead">시각장애 학생은 수학 문제집 한 권을 받기 위해 평균 5.1개월을 기다립니다.</p>
+    <p class="lead">시각장애 학생은 수학 문제집 한 권을 받기 위해 평균 <em>5.1개월</em>을 기다립니다.</p>
     <p>수식과 그래프는 점역 프로그램이 자동으로 바꾸지 못해, 점역·교정사가 하나하나 직접 입력하기 때문입니다. 점역 도우미는 이 단계를 AI로 돕습니다.</p>
+    <div class="cta"><button type="button" class="pri" id="topDemo">예시로 둘러보기</button><button type="button" id="topKey" aria-label="API 키로 시작하기, 아래 입력 칸으로 이동">API 키로 시작하기 ↓</button></div>
   </div></header>
   <main class="smain"><div class="wrap">
     <section class="flow" aria-labelledby="flowHead"><h2 id="flowHead">점역 과정 4단계</h2>
     <ol class="steps" role="list" aria-labelledby="flowHead">
       <li><div class="stp"><b><i>1</i>원본 확보</b><span>문제집 스캔</span></div></li>
-      <li><div class="stp us"><b><i>2</i>원문 입력</b><span>글자 입력, 수식 정리, 그래프 설명 작성</span><strong class="badge">점역 도우미가 돕는 단계 · 가장 오래 걸리는 단계</strong></div>
+      <li><div class="stp us"><b><i>2</i>원문 입력</b><span>글자 입력, 수식 정리, 그래프 설명 작성</span><div class="eg" role="img" aria-label="수식 이미지를 LaTeX 텍스트로 바꾸는 예: y = 2x² − 8x + 5를 y=2x^2-8x+5로"><span class="pic">y = 2x² − 8x + 5</span><span>→</span><span class="tx">y=2x^2-8x+5<small>LaTeX</small></span></div><strong class="badge">점역 도우미가 돕는 단계 · 가장 오래 걸리는 단계</strong></div>
         <ul class="does"><li>수식을 점역 프로그램이 읽는 LaTeX로 정리합니다</li><li>그래프는 정답을 알려 주지 않는 설명으로 작성합니다</li><li>점역사는 표시된 부분만 검토하면 됩니다</li></ul></li>
       <li><div class="stp"><b><i>3</i>점자 변환</b><span>점역 프로그램 점사랑</span></div></li>
       <li><div class="stp"><b><i>4</i>교정·제작</b><span>점역·교정사 검토 후 점자책</span></div></li>
@@ -930,6 +939,10 @@ $('resume').addEventListener('click',()=>enterWork(lastMode==='claude'?'claude':
 $('goKey').addEventListener('click',()=>{const k=$('apiKey').value.trim();if(!k||/[^\x21-\x7e]/.test(k)){$('keyErr').textContent=k?'키에 한글이나 빈칸이 섞여 있습니다. 다시 복사해 붙여 넣어 주십시오.':'API 키를 넣어 주십시오.';$('apiKey').focus();return}$('apiKey').value='';enterWork('api',k)});
 $('apiKey').addEventListener('keydown',ev=>{if(ev.key==='Enter'&&!ev.isComposing){ev.preventDefault();$('goKey').click()}});
 let demoWarned=false;
+// 맨 위 버튼 둘은 아래 칸으로 이어 준다. 작업 내용이 사라진다는 경고가 뜨면 그 자리를 보여 준다
+function goTo(x){x.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});x.focus({preventScroll:true})}
+$('topKey').addEventListener('click',()=>goTo($('apiKey')));
+$('topDemo').addEventListener('click',()=>{$('goDemo').click();if(!$('start').hidden)goTo($('goDemo'))});
 $('goDemo').addEventListener('click',()=>{if(!isDemo&&!demoWarned){demoWarned=true;$('demoErr').textContent='예시를 열면 작업하던 내용이 사라집니다. 그래도 열려면 한 번 더 눌러 주십시오.';return}demoWarned=false;isDemo=true;enterWork('demo')});
 // claude.ai 안에서 AI가 연결되면 시작 화면을 건너뛴다. 늦게 연결돼도 아직 아무것도 하지 않았으면 넘어간다.
 async function boot(){if(!window.claude?.use){showStart();return}const s=sampleNs();const fast=await Promise.race([s,new Promise(r=>setTimeout(()=>r(null),4000))]);if(fast){enterWork('claude');return}
