@@ -1,0 +1,525 @@
+{
+ "format": "jeomyeok-result",
+ "version": 1,
+ "title": "test",
+ "date": "2026-12-23",
+ "pageCount": 2,
+ "pages": {
+  "1": {
+   "mode": "workbook",
+   "elements": [
+    {
+     "type": "수식",
+     "question": "1",
+     "stem": "이차함수 y=2x^2-8x+5의 그래프의",
+     "difficulty": "하",
+     "marks": [],
+     "region": {
+      "x": 0.08,
+      "y": 0.115,
+      "w": 0.4,
+      "h": 0.1
+     },
+     "formulaRegion": {
+      "x": 0.222,
+      "y": 0.117,
+      "w": 0.153,
+      "h": 0.017
+     },
+     "linkConfidence": "높음",
+     "linkReason": "",
+     "summary": "1번 문항의 이차함수 식",
+     "latex": "y=2x^{2}-8x+5",
+     "mathml": "<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><mi>y</mi><mo>=</mo><mn>2</mn><msup><mi>x</mi><mn>2</mn></msup><mo>−</mo><mn>8</mn><mi>x</mi><mo>+</mo><mn>5</mn></math>",
+     "reading": "y는 2 x 제곱 빼기 8 x 더하기 5",
+     "confidence": "높음",
+     "reason": "",
+     "sentences": []
+    },
+    {
+     "type": "수식",
+     "question": "2",
+     "stem": "아래 그림은 이차함수 y=a(x-p)^2+q의",
+     "difficulty": "중",
+     "marks": [],
+     "region": {
+      "x": 0.08,
+      "y": 0.25,
+      "w": 0.4,
+      "h": 0.21
+     },
+     "formulaRegion": {
+      "x": 0.313,
+      "y": 0.253,
+      "w": 0.15,
+      "h": 0.019
+     },
+     "linkConfidence": "높음",
+     "linkReason": "",
+     "summary": "2번 문항의 이차함수 식",
+     "latex": "y=a(x-p)^{2}+q",
+     "mathml": "<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><mi>y</mi><mo>=</mo><mi>a</mi><msup><mrow><mo>(</mo><mi>x</mi><mo>−</mo><mi>p</mi><mo>)</mo></mrow><mn>2</mn></msup><mo>+</mo><mi>q</mi></math>",
+     "reading": "y는 a, 괄호 열고 x 빼기 p 괄호 닫고 제곱, 더하기 q",
+     "confidence": "높음",
+     "reason": "",
+     "sentences": []
+    },
+    {
+     "type": "그래프",
+     "question": "2",
+     "stem": "아래 그림은 이차함수 y=a(x-p)^2+q의",
+     "difficulty": "중",
+     "marks": [],
+     "region": {
+      "x": 0.08,
+      "y": 0.25,
+      "w": 0.4,
+      "h": 0.21
+     },
+     "formulaRegion": null,
+     "linkConfidence": "높음",
+     "linkReason": "",
+     "summary": "좌표평면 위에 그려진 위로 볼록한 포물선",
+     "latex": "",
+     "mathml": "",
+     "reading": "",
+     "confidence": "",
+     "reason": "",
+     "sentences": [
+      {
+       "text": "좌표평면에 가로로 x축, 세로로 y축이 그려져 있고, 두 축이 만나는 점 왼쪽 아래에 O가 적혀 있다.",
+       "tag": "표시된 정보",
+       "leak": false,
+       "reason": "",
+       "alternative": ""
+      },
+      {
+       "text": "축에는 눈금이나 숫자가 표시되어 있지 않다.",
+       "tag": "표시된 정보",
+       "leak": false,
+       "reason": "",
+       "alternative": ""
+      },
+      {
+       "text": "그래프는 위로 볼록한 포물선, 즉 양 끝이 아래로 내려가는 모양이다.",
+       "tag": "표시된 정보",
+       "leak": false,
+       "reason": "",
+       "alternative": ""
+      },
+      {
+       "text": "포물선은 왼쪽 아래(제3사분면)에서 올라와 원점 O 부근을 지나는 것처럼 보인다.",
+       "tag": "시각적 추정",
+       "leak": false,
+       "reason": "원점을 정확히 지나는지는 그림에 표시되어 있지 않고 눈으로 본 판단이다.",
+       "alternative": "포물선은 왼쪽 아래에서 올라와 O 근처에서 x축과 만난다."
+      },
+      {
+       "text": "포물선의 가장 높은 점(꼭짓점)은 y축의 오른쪽, x축의 위쪽에 있는 것처럼 보인다.",
+       "tag": "시각적 추정",
+       "leak": false,
+       "reason": "꼭짓점의 위치는 점이나 좌표로 표시되지 않았고 그려진 모양으로 판단한 것이다.",
+       "alternative": "포물선의 가장 높은 부분은 y축 오른쪽, x축 위쪽에 그려져 있다."
+      },
+      {
+       "text": "포물선은 꼭짓점을 지나 내려오면서 O 오른쪽의 x축 위의 한 점에서 x축과 다시 만나고, 오른쪽 아래로 계속 내려간다.",
+       "tag": "표시된 정보",
+       "leak": false,
+       "reason": "",
+       "alternative": ""
+      }
+     ]
+    },
+    {
+     "type": "수식",
+     "question": "3",
+     "stem": "그림과 같이 이차함수 y=x^2-2x-3의",
+     "difficulty": "중",
+     "marks": [],
+     "region": {
+      "x": 0.08,
+      "y": 0.485,
+      "w": 0.4,
+      "h": 0.255
+     },
+     "formulaRegion": {
+      "x": 0.357,
+      "y": 0.486,
+      "w": 0.112,
+      "h": 0.017
+     },
+     "linkConfidence": "높음",
+     "linkReason": "",
+     "summary": "3번 문항의 이차함수 식",
+     "latex": "y=x^{2}-2x-3",
+     "mathml": "<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><mi>y</mi><mo>=</mo><msup><mi>x</mi><mn>2</mn></msup><mo>−</mo><mn>2</mn><mi>x</mi><mo>−</mo><mn>3</mn></math>",
+     "reading": "y는 x 제곱 빼기 2 x 빼기 3",
+     "confidence": "높음",
+     "reason": "",
+     "sentences": []
+    },
+    {
+     "type": "그래프",
+     "question": "3",
+     "stem": "그림과 같이 이차함수 y=x^2-2x-3의",
+     "difficulty": "중",
+     "marks": [],
+     "region": {
+      "x": 0.08,
+      "y": 0.485,
+      "w": 0.4,
+      "h": 0.255
+     },
+     "formulaRegion": null,
+     "linkConfidence": "높음",
+     "linkReason": "",
+     "summary": "아래로 볼록한 포물선과 색칠된 삼각형 ABC",
+     "latex": "",
+     "mathml": "",
+     "reading": "",
+     "confidence": "",
+     "reason": "",
+     "sentences": [
+      {
+       "text": "좌표평면에 x축과 y축이 그려져 있고, 원점에 O가 적혀 있다. 눈금이나 숫자는 없다.",
+       "tag": "표시된 정보",
+       "leak": false,
+       "reason": "",
+       "alternative": ""
+      },
+      {
+       "text": "그래프는 아래로 볼록한 포물선, 즉 양 끝이 위로 올라가는 모양이다.",
+       "tag": "표시된 정보",
+       "leak": false,
+       "reason": "",
+       "alternative": ""
+      },
+      {
+       "text": "포물선은 x축과 두 점에서 만나며, O의 왼쪽에 있는 점에 A, O의 오른쪽에 있는 점에 B가 적혀 있다.",
+       "tag": "표시된 정보",
+       "leak": false,
+       "reason": "",
+       "alternative": ""
+      },
+      {
+       "text": "포물선은 O 아래쪽에서 y축과 만나며, 그 점에 C가 적혀 있다.",
+       "tag": "표시된 정보",
+       "leak": false,
+       "reason": "",
+       "alternative": ""
+      },
+      {
+       "text": "세 점 A, B, C를 이은 선분으로 삼각형 ABC가 그려져 있고, 삼각형 안쪽이 회색으로 칠해져 있다. 변 AB는 x축 위에 놓여 있다.",
+       "tag": "표시된 정보",
+       "leak": false,
+       "reason": "",
+       "alternative": ""
+      },
+      {
+       "text": "포물선의 가장 낮은 점은 C보다 조금 오른쪽 아래에 있는 것처럼 보인다.",
+       "tag": "시각적 추정",
+       "leak": false,
+       "reason": "꼭짓점은 점이나 글자로 표시되지 않았고 그려진 모양으로 판단한 것이다.",
+       "alternative": "포물선의 가장 낮은 부분은 y축 오른쪽에 그려져 있다."
+      }
+     ]
+    },
+    {
+     "type": "수식",
+     "question": "4",
+     "stem": "다음 보기의 이차함수 중 그래프가 아래로",
+     "difficulty": "상",
+     "marks": [
+      "서술형"
+     ],
+     "region": {
+      "x": 0.52,
+      "y": 0.115,
+      "w": 0.37,
+      "h": 0.175
+     },
+     "formulaRegion": {
+      "x": 0.55,
+      "y": 0.177,
+      "w": 0.145,
+      "h": 0.016
+     },
+     "linkConfidence": "높음",
+     "linkReason": "",
+     "summary": "보기 ㄱ의 이차함수 식",
+     "latex": "y=3(x-1)^{2}-2",
+     "mathml": "<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><mi>y</mi><mo>=</mo><mn>3</mn><msup><mrow><mo>(</mo><mi>x</mi><mo>−</mo><mn>1</mn><mo>)</mo></mrow><mn>2</mn></msup><mo>−</mo><mn>2</mn></math>",
+     "reading": "ㄱ. y는 3, 괄호 열고 x 빼기 1 괄호 닫고 제곱, 빼기 2",
+     "confidence": "높음",
+     "reason": "",
+     "sentences": []
+    },
+    {
+     "type": "수식",
+     "question": "4",
+     "stem": "다음 보기의 이차함수 중 그래프가 아래로",
+     "difficulty": "상",
+     "marks": [
+      "서술형"
+     ],
+     "region": {
+      "x": 0.52,
+      "y": 0.115,
+      "w": 0.37,
+      "h": 0.175
+     },
+     "formulaRegion": {
+      "x": 0.55,
+      "y": 0.199,
+      "w": 0.16,
+      "h": 0.031
+     },
+     "linkConfidence": "높음",
+     "linkReason": "",
+     "summary": "보기 ㄴ의 이차함수 식",
+     "latex": "y=-\\frac{1}{2}(x+2)^{2}+1",
+     "mathml": "<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><mi>y</mi><mo>=</mo><mo>−</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><msup><mrow><mo>(</mo><mi>x</mi><mo>+</mo><mn>2</mn><mo>)</mo></mrow><mn>2</mn></msup><mo>+</mo><mn>1</mn></math>",
+     "reading": "ㄴ. y는 마이너스 2분의 1, 괄호 열고 x 더하기 2 괄호 닫고 제곱, 더하기 1",
+     "confidence": "높음",
+     "reason": "",
+     "sentences": []
+    },
+    {
+     "type": "수식",
+     "question": "4",
+     "stem": "다음 보기의 이차함수 중 그래프가 아래로",
+     "difficulty": "상",
+     "marks": [
+      "서술형"
+     ],
+     "region": {
+      "x": 0.52,
+      "y": 0.115,
+      "w": 0.37,
+      "h": 0.175
+     },
+     "formulaRegion": {
+      "x": 0.55,
+      "y": 0.233,
+      "w": 0.105,
+      "h": 0.028
+     },
+     "linkConfidence": "높음",
+     "linkReason": "",
+     "summary": "보기 ㄷ의 이차함수 식",
+     "latex": "y=\\frac{1}{4}x^{2}-x",
+     "mathml": "<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><mi>y</mi><mo>=</mo><mfrac><mn>1</mn><mn>4</mn></mfrac><msup><mi>x</mi><mn>2</mn></msup><mo>−</mo><mi>x</mi></math>",
+     "reading": "ㄷ. y는 4분의 1 x 제곱 빼기 x",
+     "confidence": "높음",
+     "reason": "",
+     "sentences": []
+    },
+    {
+     "type": "수식",
+     "question": "4",
+     "stem": "다음 보기의 이차함수 중 그래프가 아래로",
+     "difficulty": "상",
+     "marks": [
+      "서술형"
+     ],
+     "region": {
+      "x": 0.52,
+      "y": 0.115,
+      "w": 0.37,
+      "h": 0.175
+     },
+     "formulaRegion": {
+      "x": 0.55,
+      "y": 0.266,
+      "w": 0.11,
+      "h": 0.017
+     },
+     "linkConfidence": "높음",
+     "linkReason": "",
+     "summary": "보기 ㄹ의 이차함수 식",
+     "latex": "y=-x^{2}+4x",
+     "mathml": "<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><mi>y</mi><mo>=</mo><mo>−</mo><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><mn>4</mn><mi>x</mi></math>",
+     "reading": "ㄹ. y는 마이너스 x 제곱 더하기 4 x",
+     "confidence": "높음",
+     "reason": "",
+     "sentences": []
+    },
+    {
+     "type": "수식",
+     "question": "5",
+     "stem": "이차함수 y=ax^2+bx+c에서 x의 값과",
+     "difficulty": "중",
+     "marks": [],
+     "region": {
+      "x": 0.52,
+      "y": 0.37,
+      "w": 0.37,
+      "h": 0.115
+     },
+     "formulaRegion": {
+      "x": 0.662,
+      "y": 0.373,
+      "w": 0.135,
+      "h": 0.015
+     },
+     "linkConfidence": "높음",
+     "linkReason": "",
+     "summary": "5번 문항의 이차함수 일반형 식",
+     "latex": "y=ax^{2}+bx+c",
+     "mathml": "<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><mi>y</mi><mo>=</mo><mi>a</mi><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><mi>b</mi><mi>x</mi><mo>+</mo><mi>c</mi></math>",
+     "reading": "y는 a x 제곱 더하기 b x 더하기 c",
+     "confidence": "높음",
+     "reason": "",
+     "sentences": []
+    },
+    {
+     "type": "표",
+     "question": "5",
+     "stem": "이차함수 y=ax^2+bx+c에서 x의 값과",
+     "difficulty": "중",
+     "marks": [],
+     "region": {
+      "x": 0.52,
+      "y": 0.37,
+      "w": 0.37,
+      "h": 0.115
+     },
+     "formulaRegion": null,
+     "linkConfidence": "높음",
+     "linkReason": "",
+     "summary": "x의 값과 y의 값을 나타낸 2행 6열의 표",
+     "latex": "",
+     "mathml": "",
+     "reading": "",
+     "confidence": "",
+     "reason": "",
+     "sentences": [
+      {
+       "text": "표는 2행 6열이며, 첫째 열이 머리글로 위 행은 x, 아래 행은 y이다.",
+       "tag": "표시된 정보",
+       "leak": false,
+       "reason": "",
+       "alternative": ""
+      },
+      {
+       "text": "첫째 행 x: 마이너스 1, 0, 1, 2, 3.",
+       "tag": "표시된 정보",
+       "leak": false,
+       "reason": "",
+       "alternative": ""
+      },
+      {
+       "text": "둘째 행 y: 6, 1, 마이너스 2, 마이너스 3, 마이너스 2.",
+       "tag": "표시된 정보",
+       "leak": false,
+       "reason": "",
+       "alternative": ""
+      },
+      {
+       "text": "열마다 짝지으면, x가 마이너스 1일 때 y는 6, x가 0일 때 y는 1, x가 1일 때 y는 마이너스 2, x가 2일 때 y는 마이너스 3, x가 3일 때 y는 마이너스 2이다.",
+       "tag": "표시된 정보",
+       "leak": false,
+       "reason": "",
+       "alternative": ""
+      }
+     ]
+    },
+    {
+     "type": "수식",
+     "question": "6",
+     "stem": "그림과 같이 이차함수 y=-x^2+6x의 그",
+     "difficulty": "중",
+     "marks": [],
+     "region": {
+      "x": 0.52,
+      "y": 0.51,
+      "w": 0.37,
+      "h": 0.225
+     },
+     "formulaRegion": {
+      "x": 0.76,
+      "y": 0.511,
+      "w": 0.122,
+      "h": 0.015
+     },
+     "linkConfidence": "높음",
+     "linkReason": "",
+     "summary": "6번 문항의 이차함수 식",
+     "latex": "y=-x^{2}+6x",
+     "mathml": "<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><mi>y</mi><mo>=</mo><mo>−</mo><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><mn>6</mn><mi>x</mi></math>",
+     "reading": "y는 마이너스 x 제곱 더하기 6 x",
+     "confidence": "높음",
+     "reason": "",
+     "sentences": []
+    },
+    {
+     "type": "그래프",
+     "question": "6",
+     "stem": "그림과 같이 이차함수 y=-x^2+6x의 그",
+     "difficulty": "중",
+     "marks": [],
+     "region": {
+      "x": 0.52,
+      "y": 0.51,
+      "w": 0.37,
+      "h": 0.225
+     },
+     "formulaRegion": null,
+     "linkConfidence": "높음",
+     "linkReason": "",
+     "summary": "위로 볼록한 포물선과 삼각형 OPQ",
+     "latex": "",
+     "mathml": "",
+     "reading": "",
+     "confidence": "",
+     "reason": "",
+     "sentences": [
+      {
+       "text": "좌표평면에 x축과 y축이 그려져 있고, 원점에 O가 적혀 있다. 눈금이나 숫자는 없다.",
+       "tag": "표시된 정보",
+       "leak": false,
+       "reason": "",
+       "alternative": ""
+      },
+      {
+       "text": "그래프는 위로 볼록한 포물선으로, O에서 시작해 위로 올라갔다가 다시 내려와 O 오른쪽의 x축 위의 점에서 x축과 만난다. 그 점에 Q가 적혀 있다.",
+       "tag": "표시된 정보",
+       "leak": false,
+       "reason": "",
+       "alternative": ""
+      },
+      {
+       "text": "포물선의 가장 높은 점(꼭짓점)에 점이 찍혀 있고 P가 적혀 있다.",
+       "tag": "표시된 정보",
+       "leak": false,
+       "reason": "",
+       "alternative": ""
+      },
+      {
+       "text": "선분 OP와 선분 PQ가 실선으로 그려져 있어, x축 위의 선분 OQ와 함께 삼각형 OPQ를 이룬다.",
+       "tag": "표시된 정보",
+       "leak": false,
+       "reason": "",
+       "alternative": ""
+      },
+      {
+       "text": "점 P에서 x축까지 수직으로 내려오는 점선이 그려져 있다.",
+       "tag": "표시된 정보",
+       "leak": false,
+       "reason": "",
+       "alternative": ""
+      },
+      {
+       "text": "점 P는 O와 Q의 가운데 위쪽에 있는 것처럼 보인다.",
+       "tag": "시각적 추정",
+       "leak": false,
+       "reason": "P의 위치는 좌표로 표시되지 않았고 그려진 모양으로 판단한 것이다.",
+       "alternative": "점 P는 O와 Q 사이의 위쪽에 그려져 있다."
+      }
+     ]
+    }
+   ],
+   "notes": "페이지 위쪽의 단원 제목(이차함수의 그래프), '점역 도우미 테스트용 문제지', 안내 문장은 본문 글자라 옮기지 않았습니다. 발문 속 한 글자 변수나 기호(a, p, q, x축, y축, A, B, C, ABC, O, P, Q, OPQ)는 별도 수식 요소로 만들지 않았으니 필요하면 본문 점역 시 수학 기호로 처리해 주세요. 4번의 보기 기호(ㄱ, ㄴ, ㄷ, ㄹ)는 수식 reading 앞에만 붙였고 latex·mathml에는 넣지 않았습니다. 2, 3, 6번 그래프에는 눈금과 수치가 전혀 없습니다."
+  }
+ }
+}
