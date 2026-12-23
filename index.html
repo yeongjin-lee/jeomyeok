@@ -13,8 +13,9 @@
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 h1:focus{outline:none}
+html{scroll-padding-top:150px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:"Space Grotesk","Noto Sans KR",sans-serif;font-weight:500;line-height:1.1;margin:0}
+h1,h2,h3,h4{font-family:"Space Grotesk","Noto Sans KR",sans-serif;font-weight:500;line-height:1.1;margin:0}
 button,select,textarea,input{font:inherit;font-size:16px}
 button{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
 button.pri{background:var(--g);border-color:var(--g);color:#fff;font-weight:500}
@@ -80,7 +81,6 @@ button:disabled{opacity:.5;cursor:default}
 .band{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:8px clamp(16px,4vw,40px);background:var(--y);color:var(--yi);font-size:15px}
 .band.ask{outline:3px solid var(--yi);outline-offset:-3px;font-weight:700}
 .band button{min-height:36px;padding:0 12px;font-size:14px}
-.noai .page{top:72px}
 .top{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:start}
 .top button{background:transparent;border-color:#fff;color:#fff}
 .top button:focus-visible{outline-color:#fff}
@@ -133,20 +133,33 @@ button:disabled{opacity:.5;cursor:default}
 <style>
 .work{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:24px;padding:20px clamp(16px,4vw,40px) 40px;max-width:1400px;margin:0 auto}
 @media(max-width:860px){.work{grid-template-columns:minmax(0,1fr)}}
-.page{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;position:sticky;top:12px;align-self:start}
+.page{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;position:sticky;top:calc(var(--band,0px) + 12px);align-self:start}
 @media(max-width:860px){.page{position:static}}
 .page canvas{width:100%;height:auto;display:block;background:#fff;border-radius:8px}
 .cvwrap{position:relative}
 .sel{position:absolute;border:3px solid var(--g);background:rgb(0 168 98/.15);pointer-events:none;border-radius:4px}
 .picking canvas{width:auto;max-width:100%;max-height:calc(100vh - 150px);margin:0 auto;cursor:crosshair;touch-action:none}
 .pickmsg{margin:0 0 8px;font-size:14px;font-weight:500;color:var(--gi)}
-.q{border:2px solid var(--line);border-radius:16px;padding:16px;margin-bottom:24px}
-.q>h2{font-size:22px}
+.q{border:2px solid var(--line);border-radius:16px;padding:0 20px 20px;margin-bottom:64px}
+.q>h2{position:sticky;top:var(--band,0px);z-index:3;margin:0 -20px;padding:16px 20px 12px;font-size:clamp(28px,3.4vw,36px);background:var(--bg);border-bottom:2px solid var(--line);border-radius:14px 14px 0 0}
+.kgroup{margin-top:28px}
+.kgroup>h3{font-size:19px;margin:0 0 10px}
+.k-fig{--k:#1f6feb;--kb:light-dark(#e3eeff,#10294d);--ki:light-dark(#0b4db3,#a8caff)}
+.k-math{--k:#8250df;--kb:light-dark(#f1e8ff,#2c1a4d);--ki:light-dark(#5b21b6,#d3b8ff)}
+.k-table{--k:#d9730d;--kb:light-dark(#fff0e0,#40240a);--ki:light-dark(#8f4300,#ffbe85)}
+.k-own{--k:#6e7781;--kb:light-dark(#e8ebee,#2a3036);--ki:light-dark(#3d444b,#c9d1d9)}
+.q .el{border-left:10px solid var(--k)}
+.kind{background:var(--kb);color:var(--ki);border-radius:8px;padding:7px 14px;font-size:19px;font-weight:700}
+.fold{border:1px solid var(--line);border-radius:8px}
+.fold summary{min-height:44px;padding:9px 12px;cursor:pointer;font-size:15px}
+.fold summary:focus-visible{outline:3px solid var(--g);outline-offset:2px}
+.fold>div{padding:0 12px 12px;display:grid;gap:8px}
+.fold .row{margin:0}
 .q .stem{margin:6px 0 10px;color:var(--mute);font-size:14px}
 .q .crop{display:block;max-width:100%;max-height:420px;background:#fff;border:1px solid var(--line);border-radius:8px;margin-bottom:10px}
 .q .row{margin-bottom:10px}
 .q .el:last-child{margin-bottom:0}
-.t-own{background:light-dark(#e6eefc,#14264a);color:light-dark(#1d4596,#a9c6ff)}
+.t-own{background:light-dark(#e8ebee,#2a3036);color:light-dark(#3d444b,#c9d1d9)}
 .s .txt.own{border-color:var(--mute)}
 .txt[data-ph]:empty::before{content:attr(data-ph);color:var(--mute)}
 .mathv{overflow-x:auto;padding:8px 10px;font-size:20px}
@@ -159,7 +172,7 @@ button:disabled{opacity:.5;cursor:default}
 .chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:500}
 .t-shown{background:var(--gs);color:var(--gi)}.t-est{background:var(--y);color:var(--yi)}.t-con{background:var(--r);color:var(--ri)}
 .el{border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
-.el h3{font-size:18px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.el h4{margin:0;font-size:18px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .el .sub{color:var(--mute);font-size:14px;margin:4px 0 12px}
 .s{border-top:1px solid var(--line);padding:12px 0;display:grid;gap:8px}
 .s.leak{background:linear-gradient(90deg,var(--r) 4px,transparent 4px);padding-left:12px}
@@ -331,6 +344,9 @@ function errMsg(err){return err?.text?err.text:err?.code==='rate_limited'?'요�
 const MNS='http://www.w3.org/1998/Math/MathML',M_TOKEN=['mi','mn','mo','mtext','ms'],M_KIDS={mfrac:2,mroot:2,msub:2,msup:2,munder:2,mover:2,msubsup:3,munderover:3},
 M_TAGS=new Set([...M_TOKEN,...Object.keys(M_KIDS),'math','mrow','mspace','msqrt','mstyle','mpadded','mphantom','menclose','mmultiscripts','mprescripts','none','mtable','mtr','mtd']),
 M_ATTRS=new Set('mathvariant stretchy fence separator accent accentunder linethickness columnalign rowalign columnspan rowspan columnlines rowlines frame notation displaystyle scriptlevel lspace rspace width height depth voffset largeop movablelimits symmetric form minsize maxsize'.split(' '));
+const KINDS={fig:'그림 설명',table:'표',math:'수식',own:'직접 추가'};
+function kindOf(e){return e.manual?'own':isF(e)||/^수식/.test(e.type||'')?'math':/^표/.test(e.type||'')?'table':'fig'}
+function kindCard(k,type){const card=el('article','el k-'+k),h=el('h4');h.append(el('span','kind',KINDS[k]));if(type&&type!==KINDS[k])h.append(el('span',null,type));card.append(h);return [card,h]}
 function isF(e){return !!(e.latex||e.reading||e.mathml)}
 function esc(s){return String(s).replace(/[&<>"'\u00a0\u2061-\u2064]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]||'&#x'+c.charCodeAt(0).toString(16)+';'))}
 // AI가 준 MathML을 허용한 태그·속성만으로 다시 만든다. 구조가 틀리면 조용히 고치지 않고 오류로 돌려준다.
@@ -343,11 +359,12 @@ function parseMath(src){let s=String(src??'').trim();if(!s)return {err:'MathML�
     const xml=walk(root,true);return root.textContent.trim()?{xml}:{err:'MathML 내용이 비어 있어요.'}}catch(err){return {err:err.message}}}
 function mathNode(xml){return document.importNode(new DOMParser().parseFromString(xml,'application/xml').documentElement,true)}
 async function copyText(text,field,msg){try{await navigator.clipboard.writeText(text);msg.textContent='복사했어요.'}catch{field.select();msg.textContent='복사가 막혀 있어요. 선택된 글을 직접 복사해 주세요.'}}
+function fold(e,key,title,...kids){const d=el('details','fold'),b=el('div');d.open=!!e[key];d.addEventListener('toggle',()=>e[key]=d.open);b.append(...kids);d.append(el('summary',null,title),b);return d}
 function mathBox(e,touch){const box=el('div'),view=el('div','mathv'),ta=el('textarea','mml'),warn=el('div','warn'),sync=el('div','note','읽기 텍스트를 고쳤어요. MathML도 같은 수식인지 확인해 주세요.'),row=el('div','row'),b=el('button',null,'MathML 복사'),msg=el('span','note');b.type='button';msg.setAttribute('aria-live','polite');
   ta.value=e.mathml||'';ta.spellcheck=false;ta.setAttribute('aria-label','MathML 코드, 직접 고칠 수 있어요');
-  const show=()=>{const m=parseMath(e.mathml);view.replaceChildren();view.hidden=!m.xml;if(m.xml)view.append(mathNode(m.xml));warn.hidden=!m.err;warn.textContent=m.err?m.err+' 고치지 않으면 점역용 파일에는 읽기 텍스트와 LaTeX가 들어가요.':'';b.disabled=!e.mathml;sync.hidden=!e.mathStale};
+  const show=()=>{const m=parseMath(e.mathml);view.replaceChildren();view.hidden=!m.xml;if(m.xml)view.append(mathNode(m.xml));warn.hidden=!m.err;warn.textContent=m.err?m.err+' 아래 "MathML 코드"를 펼쳐 고칠 수 있어요. 고치지 않으면 점역용 파일에는 읽기 텍스트와 LaTeX가 들어가요.':'';b.disabled=!e.mathml;sync.hidden=!e.mathStale};
   ta.addEventListener('input',()=>{e.mathml=ta.value.trim();e.mathStale=false;msg.textContent='';show();touch()});b.addEventListener('click',()=>copyText(ta.value,ta,msg));
-  row.append(b,msg);box.append(el('div','note','MathML'),view,ta,warn,sync,row);show();box._show=show;return box}
+  row.append(b,msg);box.append(view,warn,sync);show();box._show=show;box._fold=fold(e,'openMml','MathML 코드 (수정·복사)',ta,row);return box}
 function normQ(q){return String(q??'').normalize('NFKC').trim().replace(/^(문제|문항)\s*/,'').replace(/\s*번(\s*문항)?$/,'').replace(/\.$/,'').replace(/^0+(?=\d)/,'').replace(/^(없음|-)$/,'')}
 function qLabel(q){return /^[\d~,\-() ]+$/.test(q)?q+'번':q}
 function cmpQ(a,b){return !a.question-!b.question||a.question.localeCompare(b.question,'ko',{numeric:true})}
@@ -426,16 +443,16 @@ function drawSum(){const sum=$('sum'),els=result.elements,ss=els.flatMap(e=>e.se
 function render(){cancelPick();const out=$('out');out.replaceChildren();const sum=$('sum');sum.replaceChildren();
   if(result.error){out.append(el('div','empty','이 페이지는 분석에 실패했어요: '+result.error+' "이 페이지 분석"으로 다시 시도해 보세요.'));updateFinal();return}
   if(!result.elements.length){const d=el('div','empty');d.append(el('strong',null,'설명할 그림·그래프·표·수식 없음'),el('p',null,'이 페이지는 글자만 있어서 점역 프로그램의 일반 변환으로 충분해요. 따로 검토할 문장이 없어요.'));if(result.notes)d.append(el('p','note','AI 메모: '+result.notes));out.append(d);sum.append(el('span','chip t-shown','검토 필요 없음'));updateFinal();return}
-  groupQ(result.elements).forEach(g=>{const sec=groupBox(g);out.append(sec);g.forEach(e=>{const card=el('article','el');const h=el('h3');h.append(el('span',null,e.type||'그림'));card.append(h,el('p','sub',e.summary||''));
+  groupQ(result.elements).forEach(g=>{const sec=groupBox(g);out.append(sec);const slots={},put=(k,card)=>(slots[k]||=[]).push(card);g.forEach(e=>{const kind=kindOf(e),[card,h]=kindCard(kind,e.manual?'':e.type||'그림');card.append(el('p','sub',e.summary||''));
     if(e.linkState==='review'){h.append(el('span','chip t-est','문항 연결 확인 필요'));card.append(el('p','note',e.linkReason||(e.question?'AI가 이 자료의 문항을 확신하지 못했어요.':'어느 문항의 자료인지 찾지 못했어요.')));const lr=el('div','row'),lb=el('button','lk',e.question?`${qLabel(e.question)} 문항이 맞아요`:'문항 없는 자료가 맞아요');lb.type='button';lb.addEventListener('click',()=>{if(busy)return;e.linkState='ok';render();focusOn('numIn',e);status('문항 연결을 확인했어요.')});lr.append(lb);card.append(lr)}
     if(e.recheck)card.append(el('p','warn','문항이 바뀌었어요. 정답 누설 판단은 이전 문항 기준이라 자동 승인을 풀었으니, 문장을 다시 확인하고 승인해 주세요.'));
     if(g.length>1)card.append(numEditor([e],'이 자료만 다른 문항으로'));
     if(isF(e)){const fb=el('div','s'+(e.confidence==='높음'?'':' leak'));const tp=el('div','row');tp.append(el('span','chip '+(e.confidence==='높음'?'t-shown':'t-est'),'인식 '+(e.confidence||'확인 필요')));fb.append(tp);
-      if(e.latex){const pre=el('code','alt',e.latex);pre.style.display='block';pre.style.overflowWrap='anywhere';fb.append(el('div','note','LaTeX (수식 변환 도구 입력용)'),pre)}
-      const rd=el('div','txt',e.reading||'');rd.contentEditable='true';rd.setAttribute('role','textbox');rd.setAttribute('aria-label','수식 읽기 텍스트, 직접 고칠 수 있어요');fb.append(el('div','note','읽기 텍스트'),rd);if(e.reason)fb.append(el('div','warn',e.reason));
-      const fl=el('span','ok',e.fstate==='ok'?'승인됨':'');const mb=mathBox(e,()=>{e.fstate='ok';fl.textContent='수정함';updateFinal()});fb.append(mb);const fa=el('div','row');const fo=el('button',null,'승인');fo.type='button';fo.addEventListener('click',()=>{e.fstate='ok';fl.textContent='승인됨';updateFinal()});rd.addEventListener('input',()=>{e.reading=rd.textContent;e.fstate='ok';e.mathStale=!!e.mathml;mb._show();fl.textContent='수정함';updateFinal()});fa.append(fo,fl);fb.append(fa);card.append(fb);}
-    (e.sentences||[]).forEach(s=>card.append(sentBox(s,e)));
-    sec.append(card)})});
+      const rd=el('div','txt',e.reading||'');rd.contentEditable='true';rd.setAttribute('role','textbox');rd.setAttribute('aria-label','수식 읽기 텍스트, 직접 고칠 수 있어요');const rl=el('div','note','읽기 텍스트');fb.append(rl,rd);if(e.reason)fb.append(el('div','warn',e.reason));
+      const fl=el('span','ok',e.fstate==='ok'?'승인됨':'');const mb=mathBox(e,()=>{e.fstate='ok';fl.textContent='수정함';updateFinal()});rl.before(mb);const fa=el('div','row');const fo=el('button',null,'승인');fo.type='button';fo.addEventListener('click',()=>{e.fstate='ok';fl.textContent='승인됨';updateFinal()});rd.addEventListener('input',()=>{e.reading=rd.textContent;e.fstate='ok';e.mathStale=!!e.mathml;mb._show();fl.textContent='수정함';updateFinal()});fa.append(fo,fl);fb.append(fa);if(e.latex){const pre=el('code','alt',e.latex);pre.style.display='block';pre.style.overflowWrap='anywhere';fb.append(fold(e,'openTex','LaTeX 코드',pre))}fb.append(mb._fold);card.append(fb);}
+    const own=e.manual?[]:(e.sentences||[]).filter(s=>s.own);(e.sentences||[]).forEach(s=>{if(!own.includes(s))card.append(sentBox(s,e))});put(kind,card);
+    if(own.length){const [oc]=kindCard('own');own.forEach(s=>oc.append(sentBox(s,e)));put('own',oc)}});
+    Object.keys(KINDS).forEach(k=>{if(!slots[k])return;const d=el('div','kgroup');d.append(el('h3',null,`${KINDS[k]} ${slots[k].length}개`),...slots[k]);sec.append(d)})});
   if(result.notes)out.append(el('p','note','AI 메모: '+result.notes));
   drawSum();updateFinal()}
 
@@ -483,10 +500,11 @@ function updateFinal(){const lines=[];const pages=pageList();
 
 $('copy').addEventListener('click',()=>copyText($('final').value,$('final'),$('copyMsg')));
 
+function setBand(){$('app').style.setProperty('--band',$('band').offsetHeight+'px')}
 async function enterWork(m,key=''){mode=lastMode=m;apiKey=key;const no=noAI();$('boot').hidden=$('start').hidden=true;$('app').hidden=false;$('app').classList.toggle('noai',no);$('band').hidden=!no;$('band').classList.remove('ask');
   $('bandName').textContent=m==='demo'?'예시 모드':'API 키 없음';$('bandMsg').textContent=m==='demo'?'미리 만들어 둔 결과를 보고 있어요.':'결과를 보고 고칠 수 있지만 새로 분석할 수는 없어요.';
   $('sampleNote').textContent=no?'직접 만든 문제로 미리 준비한 예시 결과예요. 문장을 고치거나 승인하고, 맨 아래 "점역용 파일 만들기"도 눌러 보세요.':'아래는 예시 문항에 대한 예시 결과예요. 문제집 페이지를 올리고 "이 페이지 분석" 또는 "전체 페이지 분석"을 누르면 새로 만들어져요.';
-  scrollTo(0,0);if(isDemo)await loadDemo('');status(!isDemo?'작업하던 내용이에요. 이어서 하세요.':no?'예시 결과를 둘러보세요.':'문제집 PDF나 이미지를 올려 주세요.');$('appTitle').focus({preventScroll:true})}
+  setBand();scrollTo(0,0);if(isDemo)await loadDemo('');status(!isDemo?'작업하던 내용이에요. 이어서 하세요.':no?'예시 결과를 둘러보세요.':'문제집 PDF나 이미지를 올려 주세요.');$('appTitle').focus({preventScroll:true})}
 function showStart(focusKey){cancelPick();demoWarned=false;mode='start';apiKey='';$('apiKey').value='';$('keyErr').textContent=$('demoErr').textContent='';$('boot').hidden=$('app').hidden=true;$('start').hidden=false;
   const back=!isDemo||lastMode==='claude';$('backBox').hidden=!back;$('backMsg').textContent=isDemo?'claude.ai에 연결되어 있어서 키 없이 분석할 수 있어요.':`작업하던 "${docName}"이(가) 남아 있어요. ${lastMode==='claude'?'':'키는 지웠으니 이어서 분석하려면 다시 넣어 주세요. '}새로고침하면 사라져요.`;
   scrollTo(0,0);if(focusKey)$('apiKey').focus();else if(lastMode)$('startTitle').focus({preventScroll:true})}
@@ -500,6 +518,7 @@ $('goDemo').addEventListener('click',()=>{if(!isDemo&&!demoWarned){demoWarned=tr
 // claude.ai 안에서 AI가 연결되면 시작 화면을 건너뛴다. 늦게 연결돼도 아직 아무것도 하지 않았으면 넘어간다.
 async function boot(){if(!window.claude?.use){showStart();return}const s=sampleNs();const fast=await Promise.race([s,new Promise(r=>setTimeout(()=>r(null),4000))]);if(fast){enterWork('claude');return}
   showStart();if(await s&&mode==='start'&&!lastMode&&!$('apiKey').value)enterWork('claude')}
+const bandSize=new ResizeObserver(setBand);bandSize.observe($('band'));addEventListener('resize',setBand);
 getDownloads();
 boot();
 }
