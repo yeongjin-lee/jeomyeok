@@ -54,7 +54,7 @@ button:disabled{opacity:.5;cursor:default}
     </select>
   </label>
   <label for="answer">정답 (선택, 누설 검사에 사용)
-    <textarea id="answer" placeholder="예: 1번 답 4"></textarea>
+    <textarea id="answer" placeholder="예: 1번 답 4, 2번 답 7"></textarea>
   </label>
   <label for="rules">이 문제집 전용 규칙 (선택)
     <textarea id="rules" placeholder="예: □는 '빈칸'으로 읽기 / 보기 ㄱ·ㄴ·ㄷ은 따로 설명"></textarea>
@@ -71,6 +71,19 @@ button:disabled{opacity:.5;cursor:default}
 .page{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;position:sticky;top:12px;align-self:start}
 @media(max-width:860px){.page{position:static}}
 .page canvas{width:100%;height:auto;display:block;background:#fff;border-radius:8px}
+.cvwrap{position:relative}
+.sel{position:absolute;border:3px solid var(--g);background:rgb(0 168 98/.15);pointer-events:none;border-radius:4px}
+.picking canvas{width:auto;max-width:100%;max-height:calc(100vh - 150px);margin:0 auto;cursor:crosshair;touch-action:none}
+.pickmsg{margin:0 0 8px;font-size:14px;font-weight:500;color:var(--gi)}
+.q{border:2px solid var(--line);border-radius:16px;padding:16px;margin-bottom:24px}
+.q>h2{font-size:22px}
+.q .stem{margin:6px 0 10px;color:var(--mute);font-size:14px}
+.q .crop{display:block;max-width:100%;max-height:420px;background:#fff;border:1px solid var(--line);border-radius:8px;margin-bottom:10px}
+.q .row{margin-bottom:10px}
+.q .el:last-child{margin-bottom:0}
+.num{display:inline-flex;align-items:center;gap:6px;font-size:14px;color:var(--mute)}
+.num input{width:9ch;min-height:36px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:4px 8px}
+.num input:focus-visible{outline:3px solid var(--g);outline-offset:2px}
 .pager{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:10px;font-size:14px;color:var(--mute)}
 .sum{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
 .chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:500}
@@ -102,7 +115,8 @@ button:disabled{opacity:.5;cursor:default}
 </style>
 <main class="work">
   <section class="page" aria-label="원본 페이지">
-    <canvas id="cv" width="800" height="560" role="img" aria-label="올린 문제집 페이지"></canvas>
+    <p class="pickmsg" id="pickMsg" hidden></p>
+    <div class="cvwrap"><canvas id="cv" width="800" height="560" role="img" aria-label="올린 문제집 페이지"></canvas><div class="sel" id="sel" hidden></div></div>
     <div class="plist" id="plist" aria-label="페이지별 분석 상태"></div>
     <div class="pager"><button type="button" id="prev" aria-label="이전 페이지">이전</button><span id="pinfo">예시 문항</span><button type="button" id="next" aria-label="다음 페이지">다음</button></div>
   </section>
@@ -133,7 +147,7 @@ const TAGS={'표시된 정보':'t-shown','시각적 추정':'t-est','해석·결
 const PLAIN_PROMPT='이 교재 페이지의 그림을 시각장애 학생에게 설명해 줘. 3~4문장으로.';
 const DEMO_SVG=`<svg xmlns="http://www.w3.org/2000/svg" width="800" height="560" viewBox="0 0 800 560"><rect width="800" height="560" fill="#fff"/><g font-family="sans-serif" fill="#111"><text x="40" y="52" font-size="24" font-weight="700">1.</text><text x="72" y="52" font-size="22">다음은 이차함수 y = f(x)의 그래프이다.</text><text x="72" y="86" font-size="22">함수 f(x)의 최댓값을 구하시오.</text></g><g transform="translate(200,470)" stroke="#111" fill="none"><line x1="-60" y1="0" x2="420" y2="0" stroke-width="2"/><line x1="0" y1="40" x2="0" y2="-360" stroke-width="2"/>${[1,2,3,4,5].map(i=>`<line x1="${i*70}" y1="-6" x2="${i*70}" y2="6"/><line x1="-6" y1="${-i*70}" x2="6" y2="${-i*70}"/>`).join('')}<path d="${Array.from({length:61},(_,k)=>{const x=-0.25+k*0.075;const y=-((x-2)**2)+4;return (k?'L':'M')+(x*70).toFixed(1)+' '+(-y*70).toFixed(1)}).join(' ')}" stroke="#0057d9" stroke-width="3"/><line x1="140" y1="-280" x2="140" y2="0" stroke-dasharray="6 6"/><line x1="0" y1="-280" x2="140" y2="-280" stroke-dasharray="6 6"/><circle cx="140" cy="-280" r="6" fill="#111"/></g><g font-family="sans-serif" font-size="18" fill="#111"><text x="265" y="496">1</text><text x="335" y="496">2</text><text x="405" y="496">3</text><text x="475" y="496">4</text><text x="176" y="406">1</text><text x="176" y="336">2</text><text x="176" y="266">3</text><text x="176" y="196">4</text><text x="182" y="494">O</text><text x="628" y="476">x</text><text x="206" y="120">y</text></g></svg>`;
 
-const DEMO_RESULT={elements:[{type:'그래프',question:'1',summary:'좌표평면 위의 위로 볼록한 포물선',sentences:[
+const DEMO_RESULT={elements:[{type:'그래프',question:'1',stem:'다음은 이차함수 y = f(x)의 그래프이다.',region:{x:.04,y:.04,w:.77,h:.88},linkConfidence:'높음',linkReason:'',summary:'좌표평면 위의 위로 볼록한 포물선',sentences:[
  {text:'좌표평면에 x축과 y축이 그려져 있고, 원점 O가 표시되어 있다. 두 축 모두 1부터 4까지 1 간격으로 눈금이 있다.',tag:'표시된 정보',leak:false,reason:'',alternative:''},
  {text:'파란색 곡선은 위로 볼록한 포물선이며, x축과 원점 O, 그리고 x=4인 점에서 만난다.',tag:'표시된 정보',leak:false,reason:'',alternative:''},
  {text:'포물선의 가장 높은 곳에 검은 점이 찍혀 있고, 이 점에서 x축과 y축으로 점선이 그어져 각각 눈금 2와 눈금 4에 닿는다.',tag:'표시된 정보',leak:false,reason:'그림에 실제로 그려진 점선이라 비시각장애 학생도 보는 정보예요. 그대로 전달해요.',alternative:''},
@@ -143,26 +157,26 @@ const DEMO_RESULT={elements:[{type:'그래프',question:'1',summary:'좌표평�
 
 function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
 function status(t){$('status').textContent=t}
-function setBusy(v){busy=v;['run','runAll','cmp','file','demo','prev','next'].forEach(i=>$(i).disabled=v);$('plist').querySelectorAll('button').forEach(b=>b.disabled=v)}
+function setBusy(v){busy=v;['run','runAll','cmp','file','demo','prev','next'].forEach(i=>$(i).disabled=v);document.querySelectorAll('#plist button,#out .lk').forEach(b=>b.disabled=v);if(v)cancelPick()}
 function key(){return pdf?pageNo:(isDemo?'demo':'img')}
 
 function drawDemo(){return new Promise(res=>{const img=new Image();img.onload=()=>{cv.width=800;cv.height=560;ctx.drawImage(img,0,0);res()};img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(DEMO_SVG)})}
 async function renderPdfPage(n){const pg=await pdf.getPage(n);const v0=pg.getViewport({scale:1});const scale=Math.min(2,1600/Math.max(v0.width,v0.height));const v=pg.getViewport({scale});cv.width=Math.round(v.width);cv.height=Math.round(v.height);ctx.fillStyle='#fff';ctx.fillRect(0,0,cv.width,cv.height);await pg.render({canvasContext:ctx,viewport:v}).promise;$('pinfo').textContent=`${n} / ${pageCount} 페이지`}
-async function show(n){pageNo=n;await renderPdfPage(n);result=results[n]||null;$('cmpOut').replaceChildren();if(result)render();else{$('out').replaceChildren();$('sum').replaceChildren();updateFinal()}drawList()}
+async function show(n){cancelPick();pageNo=n;await renderPdfPage(n);result=results[n]||null;$('cmpOut').replaceChildren();if(result)render();else{$('out').replaceChildren();$('sum').replaceChildren();updateFinal()}drawList()}
 
 function drawList(){const box=$('plist');box.replaceChildren();if(!pdf)return;for(let i=1;i<=pageCount;i++){const r=results[i];const b=el('button');b.type='button';b.disabled=busy;if(i===pageNo)b.setAttribute('aria-current','true');let lbl=`${i}쪽`,cls='';if(r==='busy'){lbl+=' 분석 중';}else if(r&&r.error){lbl+=' 실패';cls='warnp'}else if(r){const n=r.elements.length,l=r.elements.reduce((a,e)=>a+(e.sentences||[]).filter(s=>s.leak).length,0);if(!n){lbl+=' 그림 없음';cls='none'}else{lbl+=` 그림 ${n}`+(l?` · 경고 ${l}`:'');cls=l?'warnp':'okp'}}b.append(el('span',cls,lbl));b.addEventListener('click',()=>show(i));box.append(b)}}
 
-$('file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;status('파일을 여는 중이에요…');try{isDemo=false;for(const k in results)delete results[k];result=null;$('answer').value='';$('out').replaceChildren();$('sum').replaceChildren();$('cmpOut').replaceChildren();updateFinal();if(f.type==='application/pdf'){if(!window.pdfjsLib)throw new Error('PDF 도구를 불러오지 못했어요. 페이지를 이미지로 캡처해서 올려 주세요.');pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;pageCount=pdf.numPages;await show(1)}else{pdf=null;const url=URL.createObjectURL(f);await new Promise((res,rej)=>{const img=new Image();img.onload=()=>{const s=Math.min(1,1600/Math.max(img.width,img.height));cv.width=Math.round(img.width*s);cv.height=Math.round(img.height*s);ctx.drawImage(img,0,0,cv.width,cv.height);URL.revokeObjectURL(url);res()};img.onerror=rej;img.src=url});$('pinfo').textContent='이미지 1장';result=null;$('out').replaceChildren();$('sum').replaceChildren();drawList()}
+$('file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;cancelPick();status('파일을 여는 중이에요…');try{isDemo=false;for(const k in results)delete results[k];result=null;$('answer').value='';$('out').replaceChildren();$('sum').replaceChildren();$('cmpOut').replaceChildren();updateFinal();if(f.type==='application/pdf'){if(!window.pdfjsLib)throw new Error('PDF 도구를 불러오지 못했어요. 페이지를 이미지로 캡처해서 올려 주세요.');pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;pageCount=pdf.numPages;await show(1)}else{pdf=null;const url=URL.createObjectURL(f);await new Promise((res,rej)=>{const img=new Image();img.onload=()=>{const s=Math.min(1,1600/Math.max(img.width,img.height));cv.width=Math.round(img.width*s);cv.height=Math.round(img.height*s);ctx.drawImage(img,0,0,cv.width,cv.height);URL.revokeObjectURL(url);res()};img.onerror=rej;img.src=url});$('pinfo').textContent='이미지 1장';result=null;$('out').replaceChildren();$('sum').replaceChildren();drawList()}
   $('cmpOut').replaceChildren();$('sampleNote').hidden=true;updateFinal();status(pdf?`${pageCount}쪽짜리 PDF예요. "전체 페이지 분석"으로 한 번에 보거나, 페이지를 골라 "이 페이지 분석"을 누르세요.`:'"이 페이지 분석"을 누르세요.')}catch(err){status('파일을 열지 못했어요: '+err.message)}});
 
 $('prev').addEventListener('click',()=>{if(pdf&&pageNo>1)show(pageNo-1)});
 $('next').addEventListener('click',()=>{if(pdf&&pageNo<pageCount)show(pageNo+1)});
-$('demo').addEventListener('click',async()=>{pdf=null;isDemo=true;await drawDemo();$('pinfo').textContent='예시 문항';$('answer').value='4';result=initStates(JSON.parse(JSON.stringify(DEMO_RESULT)));render();drawList();$('cmpOut').replaceChildren();$('sampleNote').hidden=false;status('예시 문항이에요. "이 페이지 분석"을 누르면 AI가 새로 분석해요.')});
+$('demo').addEventListener('click',async()=>{cancelPick();pdf=null;isDemo=true;await drawDemo();$('pinfo').textContent='예시 문항';$('answer').value='4';result=initStates(JSON.parse(JSON.stringify(DEMO_RESULT)),'workbook');render();drawList();$('cmpOut').replaceChildren();$('sampleNote').hidden=false;status('예시 문항이에요. "이 페이지 분석"을 누르면 AI가 새로 분석해요.')});
 
 function pageBlob(){return new Promise(r=>cv.toBlob(r,'image/png'))}
 
 const MODE_RULE={
-workbook:'이 자료는 문제집이다. 학생이 스스로 풀어야 한다. 문항이 묻는 답, 풀이 단서가 되는 계산 결과, 증명해야 할 결론을 말하는 문장은 leak=true로 표시하고 alternative에 답을 빼고 다시 쓴 문장(또는 "(삭제)"와 이유)을 쓴다. 그림에 실제로 적히거나 그려진 정보(눈금, 점선, 표시된 길이·각, 글자)는 비시각장애 학생도 보는 정보이므로 답과 관련 있어도 그대로 전달하고 leak=false로 둔다.',
+workbook:'이 자료는 문제집이다. 학생이 스스로 풀어야 한다. 그 그림·수식이 속한 문항(question)이 묻는 답, 그 문항의 풀이 단서가 되는 계산 결과, 그 문항에서 증명해야 할 결론을 말하는 문장은 leak=true로 표시하고 alternative에 답을 빼고 다시 쓴 문장(또는 "(삭제)"와 이유)을 쓴다. 그림에 실제로 적히거나 그려진 정보(눈금, 점선, 표시된 길이·각, 글자)는 비시각장애 학생도 보는 정보이므로 답과 관련 있어도 그대로 전달하고 leak=false로 둔다. 정답 누설은 반드시 그 그림·수식이 속한 문항만 기준으로 판단한다. 같은 페이지에 있는 다른 문항의 답이나 단서와 겹친다는 이유로 leak=true로 두지 않는다. question이 "1~2"처럼 여러 문항이면 그 문항들을 모두 기준으로 삼는다.',
 textbook:'이 자료는 교과서 본문이다. 개념 이해를 돕는 것이 목적이므로 그래프의 경향이나 결론을 설명해도 된다. 그래도 각 문장의 태그는 정확히 붙이고 leak는 false로 둔다.',
 literature:'이 자료는 문학 삽화다. 분위기·감정 해석이 필요하면 써도 되지만 반드시 "해석·결론" 태그를 붙이고 reason에 근거가 되는 시각적 특징을 적는다. leak는 false로 둔다.'};
 
@@ -170,6 +184,12 @@ function buildPrompt(){return `너는 시각장애 학생용 점자 교재를 �
 할 일: 페이지 안의 그림, 그래프, 도형, 표, 수식(별도로 놓인 수식 블록), 사진·삽화를 모두 찾아 각각 시각장애 학생에게 읽어 줄 설명 문장(한국어)을 쓴다. 본문 글자는 다시 옮기지 않는다. 글자만 있는 페이지이거나 설명할 시각 자료가 없으면 elements를 빈 배열 []로 두고 notes에 "설명할 그림·그래프·표·수식 없음"이라고 쓴다.
 설명 원칙(국제 평가용 이미지 설명 지침 기반): 학생이 알아야 할 정보를 빠짐없이, 간결하고 분명하게, 큰 구조에서 세부로 순서대로 쓴다. 표는 머리글을 먼저 말하고 한 행씩 풀어 쓴다.
 수식: 문제 속 수식(문장 안의 짧은 수식 포함)은 type을 "수식"으로 하나씩 따로 만들고, latex에 정확한 LaTeX, reading에 읽는 순서대로 풀어 쓴 한국어 문장(예: "x 제곱 더하기 2 x 빼기 3은 0"), confidence에 인식 확신도("높음" 또는 "확인 필요")를 쓴다. 글자가 흐리거나 첨자·분수 구조가 애매하면 반드시 "확인 필요"로 하고 reason에 이유를 쓴다. 수식 element의 sentences는 빈 배열로 둬도 된다.
+문항 연결: 한 페이지에 문항이 여러 개일 수 있다. 그림·수식 하나마다 어느 문항에 속하는지 정해 다음 값을 쓴다.
+- question: 인쇄된 문항 번호만 쓴다(예: "3"). (1), (2) 같은 소문항은 큰 문항 번호로 쓴다. 여러 문항이 함께 쓰는 자료는 "1~2"처럼 쓴다. "예제 1", "유제 1"처럼 이름이 붙은 번호는 이름까지 쓴다. 어느 문항에도 속하지 않으면 빈 문자열.
+- stem: 그 문항 발문의 앞부분을 20자 정도 그대로 옮긴다. 문항이 없으면 빈 문자열.
+- region: 그 문항 전체(번호, 발문, 그림, 보기, 선택지)를 감싸는 직사각형. 그림만의 영역이 아니다. 이미지 왼쪽 위가 (0,0), 오른쪽 아래가 (1,1)인 비율로 x(왼쪽), y(위), w(너비), h(높이)를 0~1 소수로 쓴다. 같은 문항에 속한 자료는 question, stem, region을 똑같이 쓴다. 문항이 없으면 그 자료의 영역을 쓴다.
+- linkConfidence: 문항 연결이 분명하면 "높음", 번호가 안 보이거나 두 문항 사이에 있거나 앞 페이지에서 이어지는 등 조금이라도 애매하면 "확인 필요". 추측으로 "높음"을 쓰지 않는다.
+- linkReason: "확인 필요"인 이유(없으면 빈 문자열).
 문장 태그 기준:
 - "표시된 정보": 이미지에 실제로 적히거나 그려져 있어 누구나 확인할 수 있는 것 (개수, 위치, 눈금, 글자, 표시된 길이·각, 그려진 점선).
 - "시각적 추정": 눈으로 보기에 그렇다고 판단한 것 (평행해 보임, 직각처럼 보임, 대칭으로 보임, 웃고 있음). 수학 그림은 실제 비율과 다를 수 있으므로 주의한다.
@@ -177,16 +197,23 @@ function buildPrompt(){return `너는 시각장애 학생용 점자 교재를 �
 "시각적 추정" 문장에는 reason에 왜 추정인지 쓰고, 가능하면 alternative에 표시된 정보만으로 다시 쓴 문장을 쓴다.
 ${MODE_RULE[$('mode').value]}
 ${$('rules').value.trim()?'이 문제집 전용 규칙(반드시 따른다): '+$('rules').value.trim():''}
-${$('answer').value.trim()?'참고용 정답(학생에게 절대 노출 금지): '+$('answer').value.trim():''}
+${$('answer').value.trim()?'참고용 정답(학생에게 절대 노출 금지. 문항 번호가 적힌 답은 그 번호 문항의 누설 판단에만 쓴다): '+$('answer').value.trim():''}
 반드시 아래 JSON 형식으로만 답한다:
-{"elements":[{"type":"그래프|도형|표|수식|사진·삽화","question":"딸린 문항 번호 또는 빈 문자열","summary":"한 줄 요약","latex":"수식일 때만","reading":"수식일 때만","confidence":"수식일 때만: 높음|확인 필요","reason":"수식 확인 필요 이유(없으면 빈 문자열)","sentences":[{"text":"설명 문장","tag":"표시된 정보|시각적 추정|해석·결론","leak":false,"reason":"태그·경고 이유(없으면 빈 문자열)","alternative":"대안 문장(없으면 빈 문자열)"}]}],"notes":"점역교정사에게 남길 말(없으면 빈 문자열)"}`}
+{"elements":[{"type":"그래프|도형|표|수식|사진·삽화","question":"속한 문항 번호 또는 빈 문자열","stem":"문항 발문 앞부분 20자 정도","region":{"x":0.05,"y":0.1,"w":0.42,"h":0.35},"linkConfidence":"높음|확인 필요","linkReason":"문항 연결이 애매한 이유(없으면 빈 문자열)","summary":"한 줄 요약","latex":"수식일 때만","reading":"수식일 때만","confidence":"수식일 때만: 높음|확인 필요","reason":"수식 확인 필요 이유(없으면 빈 문자열)","sentences":[{"text":"설명 문장","tag":"표시된 정보|시각적 추정|해석·결론","leak":false,"reason":"태그·경고 이유(없으면 빈 문자열)","alternative":"대안 문장(없으면 빈 문자열)"}]}],"notes":"점역교정사에게 남길 말(없으면 빈 문자열)"}`}
 
 async function sampleNs(){if(sampleApi===null&&window.claude?.use){try{sampleApi=await window.claude.use('sample')}catch{sampleApi=false}}return sampleApi||null}
 async function ask(prompt,blob,asJson){const s=await sampleNs();if(!s)throw new Error('AI에 연결할 수 없어요. 웹 브라우저에서 claude.ai에 로그인한 뒤 이 페이지 주소로 열어 주세요.');if(asJson)return s.json(prompt,{images:[blob],modelTier:'complex'});return (await s(prompt,{images:[blob],modelTier:'default'})).text}
 function errMsg(err){return err?.code==='rate_limited'?'요청이 많아요. 잠시 뒤에 다시 눌러 주세요.':err?.code==='not_granted'?'AI 사용 권한이 없어요.':(err?.message||String(err))}
 
-function initStates(r){(r.elements||[]).forEach(e=>{if((e.latex||e.reading)&&e.fstate==null)e.fstate=e.confidence==='높음'?'ok':'review';(e.sentences||[]).forEach(s=>{if(s.state==null)s.state=(s.leak||s.tag!=='표시된 정보')?'review':'ok'})});return r}
-async function analyzeCurrent(){const r=await ask(buildPrompt(),await pageBlob(),true);if(!r||!Array.isArray(r.elements))throw new Error('결과 형식이 올바르지 않아요');return initStates(r)}
+function normQ(q){return String(q??'').normalize('NFKC').trim().replace(/^(문제|문항)\s*/,'').replace(/\s*번(\s*문항)?$/,'').replace(/\.$/,'').replace(/^0+(?=\d)/,'').replace(/^(없음|-)$/,'')}
+function qLabel(q){return /^[\d~,\-() ]+$/.test(q)?q+'번':q}
+function cmpQ(a,b){return !a.question-!b.question||a.question.localeCompare(b.question,'ko',{numeric:true})}
+function sortQ(els){return [...els].sort(cmpQ)}
+function normBox(b){if(!b)return null;const v=[b.x,b.y,b.w,b.h].map(Number);if(!v.every(n=>Number.isFinite(n)&&n>=-.05&&n<=1.05))return null;const x=Math.max(0,v[0]),y=Math.max(0,v[1]),w=Math.min(v[2],1-x),h=Math.min(v[3],1-y);return w<.02||h<.01?null:{x,y,w,h}}
+function unionBox(els){const bs=els.map(e=>e.region).filter(Boolean);if(!bs.length)return null;const x=Math.min(...bs.map(b=>b.x)),y=Math.min(...bs.map(b=>b.y));return {x,y,w:Math.max(...bs.map(b=>b.x+b.w))-x,h:Math.max(...bs.map(b=>b.y+b.h))-y}}
+function groupQ(els){const gs=[];sortQ(els).forEach(e=>{const g=gs[gs.length-1];if(g&&e.question&&g[0].question===e.question)g.push(e);else gs.push([e])});return gs}
+function initStates(r,mode){r.mode=mode;(r.elements||[]).forEach(e=>{e.question=normQ(e.question);e.stem=String(e.stem??'').trim();e.region=normBox(e.region);if(e.linkState==null)e.linkState=e.linkConfidence==='높음'&&(e.question||mode!=='workbook')?'ok':'review';if((e.latex||e.reading)&&e.fstate==null)e.fstate=e.confidence==='높음'?'ok':'review';(e.sentences||[]).forEach(s=>{if(s.state==null)s.state=(s.leak||s.tag!=='표시된 정보')?'review':'ok'})});return r}
+async function analyzeCurrent(){const mode=$('mode').value;const r=await ask(buildPrompt(),await pageBlob(),true);if(!r||!Array.isArray(r.elements))throw new Error('결과 형식이 올바르지 않아요');return initStates(r,mode)}
 
 $('run').addEventListener('click',async()=>{if(busy)return;setBusy(true);status('AI가 그림을 읽고 설명을 만드는 중이에요… (30초~1분 정도 걸려요)');
   try{const r=await analyzeCurrent();results[key()]=r;result=r;$('sampleNote').hidden=true;render();drawList();status(r.elements.length?`분석 완료: 그림·자료 ${r.elements.length}개를 찾았어요. 노란·빨간 태그가 붙은 문장만 검토하세요.`:'분석 완료: 이 페이지에는 설명할 그림·그래프·표·수식이 없어요.')}
@@ -201,11 +228,36 @@ $('cmp').addEventListener('click',async()=>{if(busy)return;const box=$('cmpOut')
   setBusy(true);status('같은 페이지를 규칙 없이 AI에 물어보는 중이에요…');
   try{showCmp(await ask(PLAIN_PROMPT,await pageBlob(),false),'');status('비교 설명을 만들었어요.')}catch(err){status('비교 설명을 만들지 못했어요: '+errMsg(err))}finally{setBusy(false)}});
 
-function render(){const out=$('out');out.replaceChildren();const sum=$('sum');sum.replaceChildren();
+function focusOn(cls,e){[...$('out').querySelectorAll('.'+cls)].find(n=>n._els.includes(e))?.focus()}
+function moveTo(els,q){const from=els[0].question,rest=result.elements.filter(e=>!els.includes(e));const target=q?rest.filter(e=>e.question===q):[],split=!!from&&rest.some(e=>e.question===from);
+  if(q!==from){const box=unionBox(target),stem=target.find(e=>e.stem)?.stem||'';els.forEach(e=>{if(target.length){e.region=box&&{...box};e.stem=stem}else if(split){e.region=null;e.stem=''}
+    if(q&&result.mode==='workbook'&&(target.length||split||!from)){e.recheck=true;(e.sentences||[]).forEach(s=>{if(s.state==='ok')s.state='review'})}e.question=q})}
+  els.forEach(e=>e.linkState='ok');render();focusOn('numIn',els[0]);status(q?`${qLabel(q)} 문항으로 정리했어요.`:'문항 번호 없는 자료로 정리했어요.')}
+function numEditor(els,label){const w=el('span','num'),l=el('label','num',label),i=el('input','lk numIn'),b=el('button','lk','번호 바꾸기');i.type='text';i.maxLength=20;i.value=els[0].question;i._els=els;b.type='button';const go=()=>{if(!busy)moveTo(els,normQ(i.value))};b.addEventListener('click',go);i.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&!ev.isComposing){ev.preventDefault();go()}});l.append(i);w.append(l,b);return w}
+function cropCanvas(b,label){const pad=Math.max(.025,.06*Math.max(b.w,b.h)),x0=Math.max(0,b.x-pad)*cv.width,y0=Math.max(0,b.y-pad)*cv.height,x1=Math.min(1,b.x+b.w+pad)*cv.width,y1=Math.min(1,b.y+b.h+pad)*cv.height;const c=el('canvas','crop');c.width=Math.round(x1-x0);c.height=Math.round(y1-y0);c.getContext('2d').drawImage(cv,x0,y0,x1-x0,y1-y0,0,0,c.width,c.height);c.setAttribute('role','img');c.setAttribute('aria-label',label+' 원본 영역');return c}
+function groupBox(g){const q=g[0].question,name=q?qLabel(q)+' 문항':'문항 번호 없음',sec=el('section','q'),stem=g.find(e=>e.stem)?.stem,b=unionBox(g);sec.setAttribute('aria-label',name);sec.append(el('h2',null,name),el('p','stem',stem?'발문: '+stem+' …':'발문 정보 없음'));
+  sec.append(b?cropCanvas(b,name):el('p','note','문항 영역을 찾지 못했어요. "영역 다시 지정"을 눌러 직접 지정해 주세요.'));
+  const row=el('div','row'),p=el('button','lk pickBtn','영역 다시 지정');p.type='button';p._els=g;p.addEventListener('click',()=>{if(busy)return;if(pick?.btn===p){cancelPick();status('영역 지정을 취소했어요.')}else startPick(g,name,p)});row.append(numEditor(g,'문항 번호'),p);sec.append(row);return sec}
+let pick=null;
+function drawSel(b){const s=$('sel');s.hidden=!b;if(b){s.style.left=cv.offsetLeft+b.x*cv.offsetWidth+'px';s.style.top=cv.offsetTop+b.y*cv.offsetHeight+'px';s.style.width=b.w*cv.offsetWidth+'px';s.style.height=b.h*cv.offsetHeight+'px'}}
+function cancelPick(){if(!pick)return;pick.btn.textContent='영역 다시 지정';pick=null;drawSel(null);$('pickMsg').hidden=true;document.querySelector('.page').classList.remove('picking')}
+function startPick(els,name,btn){cancelPick();pick={els,name,btn,start:null};btn.textContent='지정 취소';document.querySelector('.page').classList.add('picking');$('pickMsg').textContent=`${name}의 영역을 아래 페이지에서 드래그해 주세요. (Esc: 취소)`;$('pickMsg').hidden=false;drawSel(unionBox(els));status(`원본 페이지에서 ${name}의 영역을 드래그해 주세요.`);$('pickMsg').scrollIntoView({block:'nearest'})}
+function ptOf(ev){const r=cv.getBoundingClientRect(),c=v=>Math.min(1,Math.max(0,v));return {x:c((ev.clientX-r.left)/r.width),y:c((ev.clientY-r.top)/r.height)}}
+function dragBox(ev){const a=pick.start,b=ptOf(ev);return {x:Math.min(a.x,b.x),y:Math.min(a.y,b.y),w:Math.abs(a.x-b.x),h:Math.abs(a.y-b.y)}}
+cv.addEventListener('pointerdown',ev=>{if(!pick||ev.button)return;ev.preventDefault();cv.setPointerCapture(ev.pointerId);pick.start=ptOf(ev)});
+cv.addEventListener('pointermove',ev=>{if(pick?.start)drawSel(dragBox(ev))});
+cv.addEventListener('pointercancel',()=>{if(pick){pick.start=null;drawSel(unionBox(pick.els))}});
+cv.addEventListener('pointerup',ev=>{if(!pick?.start)return;const b=normBox(dragBox(ev)),{els,name}=pick;if(!b){pick.start=null;drawSel(unionBox(els));status('영역이 너무 작아요. 문항 전체가 들어가게 다시 드래그해 주세요.');return}els.forEach(e=>e.region={...b});cancelPick();render();focusOn('pickBtn',els[0]);status(`${name}의 영역을 다시 지정했어요.`)});
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&pick){cancelPick();status('영역 지정을 취소했어요.')}});
+
+function render(){cancelPick();const out=$('out');out.replaceChildren();const sum=$('sum');sum.replaceChildren();
   if(result.error){out.append(el('div','empty','이 페이지는 분석에 실패했어요: '+result.error+' "이 페이지 분석"으로 다시 시도해 보세요.'));updateFinal();return}
   if(!result.elements.length){const d=el('div','empty');d.append(el('strong',null,'설명할 그림·그래프·표·수식 없음'),el('p',null,'이 페이지는 글자만 있어서 점역 프로그램의 일반 변환으로 충분해요. 따로 검토할 문장이 없어요.'));if(result.notes)d.append(el('p','note','AI 메모: '+result.notes));out.append(d);sum.append(el('span','chip t-shown','검토 필요 없음'));updateFinal();return}
-  const c={'표시된 정보':0,'시각적 추정':0,'해석·결론':0};let leaks=0;
-  result.elements.forEach(e=>{const card=el('article','el');const h=el('h3');h.append(el('span',null,`${e.type||'그림'}${e.question?` · ${e.question}번 문항`:''}`));card.append(h,el('p','sub',e.summary||''));
+  const c={'표시된 정보':0,'시각적 추정':0,'해석·결론':0};let leaks=0,links=0;const groups=groupQ(result.elements);
+  groups.forEach(g=>{const sec=groupBox(g);out.append(sec);g.forEach(e=>{const card=el('article','el');const h=el('h3');h.append(el('span',null,e.type||'그림'));card.append(h,el('p','sub',e.summary||''));
+    if(e.linkState==='review'){links++;h.append(el('span','chip t-est','문항 연결 확인 필요'));card.append(el('p','note',e.linkReason||(e.question?'AI가 이 자료의 문항을 확신하지 못했어요.':'어느 문항의 자료인지 찾지 못했어요.')));const lr=el('div','row'),lb=el('button','lk',e.question?`${qLabel(e.question)} 문항이 맞아요`:'문항 없는 자료가 맞아요');lb.type='button';lb.addEventListener('click',()=>{if(busy)return;e.linkState='ok';render();focusOn('numIn',e);status('문항 연결을 확인했어요.')});lr.append(lb);card.append(lr)}
+    if(e.recheck)card.append(el('p','warn','문항이 바뀌었어요. 정답 누설 판단은 이전 문항 기준이라 자동 승인을 풀었으니, 문장을 다시 확인하고 승인해 주세요.'));
+    if(g.length>1)card.append(numEditor([e],'이 자료만 다른 문항으로'));
     if(e.latex||e.reading){const fb=el('div','s'+(e.confidence==='높음'?'':' leak'));const tp=el('div','row');tp.append(el('span','chip '+(e.confidence==='높음'?'t-shown':'t-est'),'인식 '+(e.confidence||'확인 필요')));fb.append(tp);
       if(e.latex){const pre=el('code','alt',e.latex);pre.style.display='block';pre.style.overflowWrap='anywhere';fb.append(el('div','note','LaTeX (수식 변환 도구 입력용)'),pre)}
       const rd=el('div','txt',e.reading||'');rd.contentEditable='true';rd.setAttribute('role','textbox');rd.setAttribute('aria-label','수식 읽기 텍스트, 직접 고칠 수 있어요');fb.append(el('div','note','읽기 텍스트'),rd);if(e.reason)fb.append(el('div','warn',e.reason));
@@ -221,17 +273,18 @@ function render(){const out=$('out');out.replaceChildren();const sum=$('sum');su
       if(s.alternative){const b2=el('button',null,'대안 적용');b2.type='button';b2.addEventListener('click',()=>{const a=s.alternative.trim();if(a.startsWith('(삭제)')){s.state='removed';stateLbl.textContent='뺌'}else{const t=a.replace(/^\(삭제 권장\)\s*/,'');s.text=t;txt.textContent=t;s.state='edited';stateLbl.textContent='대안 적용'}updateFinal()});acts.append(b2)}
       const b3=el('button',null,'빼기');b3.type='button';b3.addEventListener('click',()=>{s.state='removed';stateLbl.textContent='뺌';updateFinal()});
       acts.append(b3,stateLbl);box.append(acts);card.append(box)});
-    out.append(card)});
+    sec.append(card)})});
   if(result.notes)out.append(el('p','note','AI 메모: '+result.notes));
+  const qn=groups.filter(g=>g[0].question).length;if(qn)sum.append(el('span','chip t-shown',`문항 ${qn}`));if(links)sum.append(el('span','chip t-est',`문항 연결 확인 필요 ${links}`));
   Object.entries(c).filter(([k])=>TAGS[k]).forEach(([k,v])=>sum.append(el('span','chip '+TAGS[k],`${k} ${v}`)));if(c.f)sum.append(el('span','chip t-shown',`수식 ${c.f}`));if(c.fc)sum.append(el('span','chip t-est',`수식 확인 필요 ${c.fc}`));sum.append(el('span','chip t-con',`정답 누설 경고 ${leaks}`));updateFinal()}
 
 function updateFinal(){const lines=[];const pages=pdf?Object.keys(results).map(Number).filter(n=>results[n]&&results[n].elements).sort((a,b)=>a-b).map(n=>[n,results[n]]):(result?[[0,result]]:[]);
-  pages.forEach(([n,r])=>{if(r.error){lines.push(`[${n}쪽] 분석 실패 – 다시 분석 필요`);return}if(!r.elements.length){if(pdf)lines.push(`[${n}쪽] 설명할 그림·그래프·표·수식 없음`);return}r.elements.forEach(e=>{const ss=(e.sentences||[]).filter(s=>s.state==='ok'||s.state==='edited').map(s=>s.text.trim());if(e.reading&&e.fstate==='ok')ss.unshift(e.reading.trim()+(e.latex?` (LaTeX: ${e.latex})`:''));if(!ss.length)return;lines.push(`[${pdf?n+'쪽 · ':''}${e.type||'그림'}${e.question?` · ${e.question}번`:''}] `+ss.join(' '))})});
+  pages.forEach(([n,r])=>{if(r.error){lines.push(`[${n}쪽] 분석 실패 – 다시 분석 필요`);return}if(!r.elements.length){if(pdf)lines.push(`[${n}쪽] 설명할 그림·그래프·표·수식 없음`);return}sortQ(r.elements).forEach(e=>{const ss=(e.sentences||[]).filter(s=>s.state==='ok'||s.state==='edited').map(s=>s.text.trim());if(e.reading&&e.fstate==='ok')ss.unshift(e.reading.trim()+(e.latex?` (LaTeX: ${e.latex})`:''));if(!ss.length)return;lines.push(`[${pdf?n+'쪽 · ':''}${e.question?qLabel(e.question)+' · ':''}${e.type||'그림'}${e.linkState==='review'?' · 문항 연결 확인 필요':''}] `+ss.join(' '))})});
   $('final').value=lines.join('\n\n')}
 
 $('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('final').value);$('copyMsg').textContent='복사했어요.'}catch{$('final').select();$('copyMsg').textContent='복사가 막혀 있어요. 선택된 글을 직접 복사해 주세요.'}});
 
-drawDemo().then(()=>{$('answer').value=$('answer').value||'4';result=initStates(JSON.parse(JSON.stringify(DEMO_RESULT)));render()});
+drawDemo().then(()=>{$('answer').value=$('answer').value||'4';result=initStates(JSON.parse(JSON.stringify(DEMO_RESULT)),'workbook');render()});
 }
 </script>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
