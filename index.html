@@ -12,7 +12,7 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-h1:focus{outline:none}
+h1:focus,h2:focus{outline:none}
 html{scroll-padding-top:150px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3,h4{font-family:"Space Grotesk","Noto Sans KR",sans-serif;font-weight:500;line-height:1.1;margin:0}
@@ -149,6 +149,25 @@ button:disabled{opacity:.5;cursor:default}
 .q>h2{position:sticky;top:var(--band,0px);z-index:3;margin:0 -20px;padding:16px 20px 12px;font-size:clamp(28px,3.4vw,36px);background:var(--bg);border-bottom:2px solid var(--line);border-radius:14px 14px 0 0}
 .q>h2 .info{font-size:.62em;color:var(--mute)}
 .pending{margin:8px 0;padding:8px 12px;border-radius:8px;background:var(--y);color:var(--yi);font-size:15px;font-weight:500}
+.qnav{margin:0 0 16px;display:grid;gap:10px}
+.prog{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;font-weight:700}
+.prog progress{flex:1 1 140px;height:12px;appearance:none;border:0;border-radius:6px;overflow:hidden;background:var(--line);color:var(--g)}
+.prog progress::-webkit-progress-bar{background:var(--line)}
+.prog progress::-webkit-progress-value{background:var(--g)}
+.prog progress::-moz-progress-bar{background:var(--g)}
+.qbar{display:flex;gap:8px;align-items:flex-start}
+.qbar>button{flex:none;padding:0 12px;font-size:14px}
+#qtabs{flex:1;display:flex;flex-wrap:wrap;gap:8px}
+#qtabs button{display:grid;gap:2px;justify-items:start;padding:7px 12px;line-height:1.3;border-width:2px;text-align:left}
+#qtabs b{font-size:17px}
+#qtabs span{font-size:13px;font-weight:500}
+#qtabs button[aria-selected=true]{border-color:var(--g);background:var(--gs)}
+#qtabs .st-leak{color:var(--ri)}#qtabs .st-wait{color:var(--yi)}#qtabs .st-done{color:var(--gi)}
+.qdone{margin-top:28px;padding-top:16px;border-top:2px solid var(--line)}
+.qdone .ask{background:var(--y);color:var(--yi);border-radius:10px;padding:12px;margin-top:10px}
+.qdone .ask p{margin:0 0 8px;font-weight:700}
+.qdone .ask .row{margin:0}
+@media(max-width:600px){.qbar{flex-wrap:wrap}#qtabs{order:3;flex-basis:100%}}
 .kgroup{margin-top:28px}
 .kgroup>h3{font-size:19px;margin:0 0 10px}
 .k-fig{--k:#1f6feb;--kb:light-dark(#e3eeff,#10294d);--ki:light-dark(#0b4db3,#a8caff)}
@@ -215,6 +234,10 @@ button:disabled{opacity:.5;cursor:default}
     <p class="sample" id="sampleNote">아래는 예시 문항에 대한 예시 결과예요. 문제집 페이지를 올리고 "이 페이지 분석" 또는 "전체 페이지 분석"을 누르면 새로 만들어져요.</p>
     <div class="sum" id="sum"></div>
     <div id="cmpOut"></div>
+    <div class="qnav" id="qnav" hidden>
+      <div class="prog"><span id="progTxt" role="status"></span><progress id="prog" value="0" max="1" aria-label="검토 진행률"></progress></div>
+      <div class="qbar" id="qbar"><button type="button" id="qPrev">이전 문항</button><div id="qtabs" role="tablist" aria-label="문항"></div><button type="button" id="qNext">다음 문항</button></div>
+    </div>
     <div id="out"></div>
     <div class="out">
       <h2 style="font-size:20px;margin:8px 0">텍스트 미리보기 (읽기 텍스트 + LaTeX)</h2>
@@ -276,11 +299,11 @@ const demoPdf={numPages:DEMO_PAGES.length,getPage:async n=>({getViewport:({scale
 
 function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
 function status(t){$('status').textContent=t}
-function setBusy(v){busy=v;['run','runAll','cmp','file','demo','prev','next','mkFile','home','bandKey'].forEach(i=>$(i).disabled=v);document.querySelectorAll('#plist button,#out .lk').forEach(b=>b.disabled=v);if(v)cancelPick()}
+function setBusy(v){busy=v;['run','runAll','cmp','file','demo','prev','next','mkFile','home','bandKey'].forEach(i=>$(i).disabled=v);document.querySelectorAll('#plist button,#out .lk').forEach(b=>b.disabled=v);if(v)cancelPick();drawTabs()}
 function key(){return pdf?pageNo:'img'}
 
 async function renderPdfPage(n){const pg=await pdf.getPage(n);const v0=pg.getViewport({scale:1});const scale=Math.min(2,1600/Math.max(v0.width,v0.height));const v=pg.getViewport({scale});cv.width=Math.round(v.width);cv.height=Math.round(v.height);ctx.fillStyle='#fff';ctx.fillRect(0,0,cv.width,cv.height);await pg.render({canvasContext:ctx,viewport:v}).promise;$('pinfo').textContent=`${n} / ${pageCount} 페이지`}
-async function show(n){cancelPick();pageNo=n;await renderPdfPage(n);result=results[n]||null;$('cmpOut').replaceChildren();if(result)render();else{$('out').replaceChildren();$('sum').replaceChildren();updateFinal()}drawList()}
+async function show(n){cancelPick();pageNo=n;await renderPdfPage(n);result=results[n]||null;if(result)result.cur=null;$('cmpOut').replaceChildren();if(result)render();else{$('out').replaceChildren();$('sum').replaceChildren();updateFinal()}drawList()}
 
 function drawList(){const box=$('plist');box.replaceChildren();if(!pdf)return;for(let i=1;i<=pageCount;i++){const r=results[i];const b=el('button');b.type='button';b.disabled=busy;if(i===pageNo)b.setAttribute('aria-current','true');let lbl=`${i}쪽`,cls='';if(r==='busy'){lbl+=' 분석 중';}else if(r&&r.error){lbl+=' 실패';cls='warnp'}else if(r){const n=r.elements.filter(e=>!e.manual).length,l=r.elements.reduce((a,e)=>a+(e.sentences||[]).filter(s=>s.leak).length,0);if(!n){lbl+=' 그림 없음';cls='none'}else{lbl+=` 그림 ${n}`+(l?` · 경고 ${l}`:'');cls=l?'warnp':'okp'}}b.append(el('span',cls,lbl));b.addEventListener('click',()=>show(i));box.append(b)}}
 
@@ -425,12 +448,12 @@ $('cmp').addEventListener('click',async()=>{if(busy||needKey())return;const box=
 function focusOn(cls,e){[...$('out').querySelectorAll('.'+cls)].find(n=>n._els.includes(e))?.focus()}
 function staleCheck(e){(e.sentences||[]).forEach(s=>{if(s.checked!=null)s.checked=''})}
 function moveTo(els,q){const from=els[0].question,rest=result.elements.filter(e=>!els.includes(e));const target=q?rest.filter(e=>e.question===q):[],split=!!from&&rest.some(e=>e.question===from);
-  if(q!==from){const box=unionBox(target),stem=target.find(e=>e.stem)?.stem||'';const info=qInfo(target);els.forEach(e=>{if(target.length){e.region=box&&{...box};e.stem=stem;Object.assign(e,info)}else if(split){e.region=null;e.stem='';e.difficulty='';e.marks=[]}
-    if(q&&result.mode==='workbook'&&(target.length||split||!from)){e.recheck=!e.manual&&!!e.sentences?.length;(e.sentences||[]).forEach(s=>{if(s.state==='ok'&&!s.own)s.state='review'})}e.question=q;staleCheck(e)})}
+  result.cur=els[0];if(q!==from){const merged=target.length||split||!from;const box=unionBox(target),stem=target.find(e=>e.stem)?.stem||'';const info=qInfo(target);els.forEach(e=>{if(target.length){e.region=box&&{...box};e.stem=stem;Object.assign(e,info)}else if(split){e.region=null;e.stem='';e.difficulty='';e.marks=[]}
+    if(q&&result.mode==='workbook'&&(target.length||split||!from)){e.recheck=!e.manual&&!!e.sentences?.length;(e.sentences||[]).forEach(s=>{if(s.state==='ok'&&!s.own)s.state='review'})}e.question=q;if(merged)e.done=false;staleCheck(e)})}
   els.forEach(e=>e.linkState='ok');render();focusOn('numIn',els[0]);status(q?`${qLabel(q)} 문항으로 정리했어요.`:'문항 번호 없는 자료로 정리했어요.')}
 function numEditor(els,label){const w=el('span','num'),l=el('label','num',label),i=el('input','lk numIn'),b=el('button','lk','번호 바꾸기');i.type='text';i.maxLength=20;i.value=els[0].question;i._els=els;b.type='button';const go=()=>{if(!busy)moveTo(els,normQ(i.value))};b.addEventListener('click',go);i.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&!ev.isComposing){ev.preventDefault();go()}});l.append(i);w.append(l,b);return w}
 function cropCanvas(b,label){const pad=Math.max(.025,.06*Math.max(b.w,b.h)),x0=Math.max(0,b.x-pad)*cv.width,y0=Math.max(0,b.y-pad)*cv.height,x1=Math.min(1,b.x+b.w+pad)*cv.width,y1=Math.min(1,b.y+b.h+pad)*cv.height;const c=el('canvas','crop');c.width=Math.round(x1-x0);c.height=Math.round(y1-y0);c.getContext('2d').drawImage(cv,x0,y0,x1-x0,y1-y0,0,0,c.width,c.height);c.setAttribute('role','img');c.setAttribute('aria-label',label+' 원본 영역');return c}
-function groupBox(g){const q=g[0].question,name=q?qLabel(q)+' 문항':'문항 번호 없음',sec=el('section','q'),stem=g.find(e=>e.stem)?.stem,b=unionBox(g);sec.setAttribute('aria-label',name);const h2=el('h2',null,name),notes=qNotes(g);if(notes.length)h2.append(el('span','info',' · '+notes.join(' · ')));sec.append(h2,el('p','stem',stem?'발문: '+stem+' …':'발문 정보 없음'));
+function groupBox(g){const q=g[0].question,name=q?qLabel(q)+' 문항':'문항 번호 없음',sec=el('section','q'),stem=g.find(e=>e.stem)?.stem,b=unionBox(g);sec.setAttribute('aria-label',name);const h2=el('h2',null,name),notes=qNotes(g);h2.tabIndex=-1;sec._g=g;sec.setAttribute('role','tabpanel');if(notes.length)h2.append(el('span','info',' · '+notes.join(' · ')));sec.append(h2,el('p','stem',stem?'발문: '+stem+' …':'발문 정보 없음'));
   sec.append(b?cropCanvas(b,name):el('p','note','문항 영역을 찾지 못했어요. "영역 다시 지정"을 눌러 직접 지정해 주세요.'));
   const row=el('div','row'),p=el('button','lk pickBtn','영역 다시 지정');p.type='button';p._els=g;p.addEventListener('click',()=>{if(busy)return;if(pick?.btn===p){cancelPick();status('영역 지정을 취소했어요.')}else startPick(g,name,p)});const a=el('button','lk','문장 직접 추가');a.type='button';a.addEventListener('click',()=>{if(!busy)addOwn(g)});row.append(numEditor(g,'문항 번호'),p,a);sec.append(row);return sec}
 let pick=null;
@@ -442,12 +465,12 @@ function dragBox(ev){const a=pick.start,b=ptOf(ev);return {x:Math.min(a.x,b.x),y
 cv.addEventListener('pointerdown',ev=>{if(!pick||ev.button)return;ev.preventDefault();cv.setPointerCapture(ev.pointerId);pick.start=ptOf(ev)});
 cv.addEventListener('pointermove',ev=>{if(pick?.start)drawSel(dragBox(ev))});
 cv.addEventListener('pointercancel',()=>{if(pick){pick.start=null;drawSel(unionBox(pick.els))}});
-cv.addEventListener('pointerup',ev=>{if(!pick?.start)return;const b=normBox(dragBox(ev)),{els,name}=pick;if(!b){pick.start=null;drawSel(unionBox(els));status('영역이 너무 작아요. 문항 전체가 들어가게 다시 드래그해 주세요.');return}els.forEach(e=>{e.region={...b};staleCheck(e)});cancelPick();render();focusOn('pickBtn',els[0]);status(`${name}의 영역을 다시 지정했어요.`)});
+cv.addEventListener('pointerup',ev=>{if(!pick?.start)return;const b=normBox(dragBox(ev)),{els,name}=pick;if(!b){pick.start=null;drawSel(unionBox(els));status('영역이 너무 작아요. 문항 전체가 들어가게 다시 드래그해 주세요.');return}els.forEach(e=>{e.region={...b};staleCheck(e)});result.cur=els[0];cancelPick();render();focusOn('pickBtn',els[0]);status(`${name}의 영역을 다시 지정했어요.`)});
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&pick){cancelPick();status('영역 지정을 취소했어요.')}});
 
 function addOwn(g){const s={text:'',tag:'점역사 작성',own:true,state:'ok',leak:false,reason:'',alternative:''};let e=g[0].question?g.find(x=>x.manual):g[0];
-  if(!e){const b=unionBox(g);e={type:'추가 설명',manual:true,question:g[0].question,stem:g.find(x=>x.stem)?.stem||'',...qInfo(g),region:b&&{...b},linkState:'ok',summary:'점역교정사가 직접 쓴 문장',sentences:[]};result.elements.push(e)}
-  (e.sentences||=[]).push(s);render();[...$('out').querySelectorAll('.txt')].find(n=>n._s===s)?.focus();status('문장을 입력하면 바로 텍스트 미리보기에 들어가요.')}
+  if(!e){const b=unionBox(g);e={type:'추가 설명',manual:true,question:g[0].question,stem:g.find(x=>x.stem)?.stem||'',...qInfo(g),done:doneOf(g),region:b&&{...b},linkState:'ok',summary:'점역교정사가 직접 쓴 문장',sentences:[]};result.elements.push(e)}
+  (e.sentences||=[]).push(s);result.cur=e;render();[...$('out').querySelectorAll('.txt')].find(n=>n._s===s)?.focus();status('문장을 입력하면 바로 텍스트 미리보기에 들어가요.')}
 async function checkSent(s,e,box,btn){if(busy||needKey())return;const text=s.text.trim();if(!text){status('검사할 문장을 먼저 입력해 주세요.');return}
   const g=groupQ(result.elements).find(x=>x.includes(e)),b=unionBox(g),mode=result.mode;setBusy(true);btn.textContent='검사 중…';status('AI가 문장을 검사하는 중이에요…');let next=null;
   try{const blob=b?await new Promise(r=>cropCanvas(b,'').toBlob(r,'image/png')):await pageBlob();const r=await ask(checkPrompt(text,e.question,g.find(x=>x.stem)?.stem||'',mode,!!b),blob,true);
@@ -469,16 +492,53 @@ function sentBox(s,e){const box=el('div','s'+(s.leak?' leak':'')),top=el('div','
   if(s.alternative)btn('대안 적용',()=>{const a=s.alternative.trim();if(a.startsWith('(삭제)')){s.state='removed';sync()}else{const v=a.replace(/^\(삭제 권장\)\s*/,'');txt.textContent=v;changed(v,'대안 적용')}});
   btn('빼기',()=>{s.state='removed';sync()});
   ck.addEventListener('click',()=>checkSent(s,e,box,ck));acts.append(ck,stateLbl);box.append(acts);sync();return box}
+// ---- 문항 탭: 모든 문항을 만들어 두고 현재 문항(result.cur이 든 묶음)만 보여 준다
+let drawing=false,stepping=false;
+function doneOf(g){return g.length>0&&g.every(e=>e.done)}
+function pendOf(g){return g.reduce((n,e)=>n+(e.sentences||[]).filter(s=>s.state==='review'&&s.text.trim()).length+(isF(e)&&e.fstate==='review'?1:0),0)}
+// 뺐거나, 경고를 받은 뒤 고쳐서 판단이 옛것이 된 문장은 경고로 세지 않는다
+function leakOn(s){return !!s.leak&&s.state!=='removed'&&(s.checked!=null?s.checked===s.text.trim():!s.touched)}
+function stateOf(g){return doneOf(g)?['done','검토 완료']:g.some(e=>(e.sentences||[]).some(leakOn))?['leak','정답 누설 경고']:['wait','검토 대기 '+pendOf(g)]}
+function qName(g){return g[0].question?qLabel(g[0].question):'번호 없음'}
+function secs(){return result?[...$('out').querySelectorAll('.q')]:[]}
+function curIdx(){return Math.max(0,secs().findIndex(s=>s._g.includes(result.cur)))}
+function allGroups(){return pageList().flatMap(([,r])=>groupQ(r.elements))}
+function showQ(){const i=curIdx();secs().forEach((s,k)=>s.hidden=k!==i)}
+function nextPage(d){if(!pdf)return 0;for(let n=pageNo+d;n>=1&&n<=pageCount;n+=d)if(results[n]?.elements?.length)return n;return 0}
+function drawTabs(){const ss=secs(),box=$('qtabs'),i=curIdx(),all=allGroups(),m=all.filter(doneOf).length,txt=`전체 ${all.length}문항 중 ${m}문항 검토 완료`;
+  $('qnav').hidden=!all.length;$('qbar').hidden=!ss.length;if($('progTxt').textContent!==txt)$('progTxt').textContent=txt;$('prog').max=all.length||1;$('prog').value=m;
+  while(box.children.length>ss.length)box.lastChild.remove();
+  while(box.children.length<ss.length){const k=box.children.length,b=el('button');b.type='button';b.id='qt'+k;b.setAttribute('role','tab');b.append(el('b'),el('span'));b.addEventListener('click',()=>goQ(k));box.append(b)}
+  ss.forEach((s,k)=>{const b=box.children[k],[c,t]=stateOf(s._g);s.id='qp'+k;b.setAttribute('aria-controls',s.id);b.setAttribute('aria-selected',k===i);b.tabIndex=k===i?0:-1;b.children[0].textContent=qName(s._g);b.children[1].textContent=t;b.children[1].className='st-'+c;s.querySelector('.qdone')?._sync()});
+  $('qPrev').disabled=!(i>0||(!busy&&nextPage(-1)));$('qNext').disabled=!(i<ss.length-1||(!busy&&nextPage(1)))}
+function goQ(i){const s=secs()[i];if(!s)return;cancelPick();const a=document.activeElement,inTabs=$('qtabs').contains(a),onNav=a===$('qPrev')||a===$('qNext');result.cur=s._g[0];showQ();updateFinal();
+  if(inTabs)$('qtabs').children[i].focus({preventScroll:true});else if(!onNav||a.disabled)s.querySelector('h2').focus({preventScroll:true});
+  const y=$('qnav').getBoundingClientRect().top-$('band').offsetHeight-8;if(y<0)scrollBy(0,y)}
+// 쪽의 끝에서는 분석된 다음(이전) 쪽으로 이어진다
+async function stepQ(d){if(stepping||!result)return false;const i=curIdx()+d;if(i>=0&&i<secs().length){goQ(i);return true}
+  const n=busy?0:nextPage(d);if(!n)return false;stepping=true;try{await show(n);goQ(d<0?secs().length-1:0);return true}finally{stepping=false}}
+$('qPrev').addEventListener('click',()=>stepQ(-1));
+$('qNext').addEventListener('click',()=>stepQ(1));
+document.addEventListener('keydown',ev=>{const d={ArrowLeft:-1,ArrowRight:1}[ev.key];if(!d||ev.defaultPrevented||ev.isComposing||ev.altKey||ev.ctrlKey||ev.metaKey||ev.shiftKey||$('app').hidden||pick||!secs().length)return;
+  if(ev.target.closest?.('input,textarea,select,[contenteditable="true"],.mathv'))return;ev.preventDefault();stepQ(d)});
+function doneBox(g){const box=el('div','qdone'),row=el('div','row'),b=el('button','pri','검토 완료'),note=el('span','ok'),ask=el('div','ask'),q=el('p'),r2=el('div','row'),yes=el('button',null,'그래도 완료'),no=el('button',null,'계속 검토');
+  [b,yes,no].forEach(x=>x.type='button');ask.hidden=true;q.setAttribute('role','alert');row.append(b,note);r2.append(yes,no);ask.append(q,r2);box.append(row,ask);
+  const sync=()=>{const d=doneOf(g),n=pendOf(g);b.textContent=d?'완료 취소':'검토 완료';b.className=d?'':'pri';note.textContent=d?'검토를 마친 문항이에요.':'';if(d||!n)ask.hidden=true;else if(!ask.hidden)q.textContent=askText(n)};
+  const askText=n=>`승인 대기 ${n}개가 있어요. 그래도 완료할까요?`;
+  const finish=async()=>{g.forEach(e=>e.done=true);ask.hidden=true;updateFinal();const moved=await stepQ(1),left=allGroups().filter(x=>!doneOf(x)).length,t=!left?'모든 문항의 검토를 마쳤어요.':moved?`${qName(g)} 검토를 마쳤어요. 다음 문항이에요.`:`마지막 문항이에요. 아직 ${left}문항이 남아 있어요.`;status(t);if(!moved){note.textContent=t;b.focus()}};
+  b.addEventListener('click',()=>{if(doneOf(g)){g.forEach(e=>e.done=false);updateFinal();return}const n=pendOf(g);if(!n){finish();return}ask.hidden=false;q.textContent=askText(n);no.focus()});
+  yes.addEventListener('click',finish);no.addEventListener('click',()=>{ask.hidden=true;b.focus()});box._sync=sync;return box}
 function drawSum(){const sum=$('sum'),els=result.elements,ss=els.flatMap(e=>e.sentences||[]),fs=els.filter(isF),chip=(cls,label,n,always)=>{if(n||always)sum.append(el('span','chip '+cls,`${label} ${n}`))};sum.replaceChildren();
   chip('t-shown','문항',new Set(els.map(e=>e.question).filter(Boolean)).size);chip('t-est','문항 연결 확인 필요',els.filter(e=>e.linkState==='review').length);
   Object.keys(TAGS).forEach(k=>chip(TAGS[k],k,ss.filter(s=>s.tag===k).length,k!=='점역사 작성'));
   chip('t-shown','수식',fs.length);chip('t-est','수식 확인 필요',fs.filter(e=>e.confidence!=='높음').length);chip('t-con','정답 누설 경고',ss.filter(s=>s.leak).length,true)}
 
-function render(){cancelPick();const out=$('out');out.replaceChildren();const sum=$('sum');sum.replaceChildren();
+function render(){drawing=true;try{renderAll()}finally{drawing=false}showQ();updateFinal()}
+function renderAll(){cancelPick();const out=$('out');out.replaceChildren();const sum=$('sum');sum.replaceChildren();
   if(result.error){out.append(el('div','empty','이 페이지는 분석에 실패했어요: '+result.error+' "이 페이지 분석"으로 다시 시도해 보세요.'));updateFinal();return}
   if(!result.elements.length){const d=el('div','empty');d.append(el('strong',null,'설명할 그림·그래프·표·수식 없음'),el('p',null,'이 페이지는 글자만 있어서 점역 프로그램의 일반 변환으로 충분해요. 따로 검토할 문장이 없어요.'));if(result.notes)d.append(el('p','note','AI 메모: '+result.notes));out.append(d);sum.append(el('span','chip t-shown','검토 필요 없음'));updateFinal();return}
   groupQ(result.elements).forEach(g=>{const sec=groupBox(g);out.append(sec);const slots={},put=(k,card)=>(slots[k]||=[]).push(card);g.forEach(e=>{const kind=kindOf(e),[card,h]=kindCard(kind,e.manual?'':e.type||'그림');card.append(el('p','sub',e.summary||''));
-    if(e.linkState==='review'){h.append(el('span','chip t-est','문항 연결 확인 필요'));card.append(el('p','note',e.linkReason||(e.question?'AI가 이 자료의 문항을 확신하지 못했어요.':'어느 문항의 자료인지 찾지 못했어요.')));const lr=el('div','row'),lb=el('button','lk',e.question?`${qLabel(e.question)} 문항이 맞아요`:'문항 없는 자료가 맞아요');lb.type='button';lb.addEventListener('click',()=>{if(busy)return;e.linkState='ok';render();focusOn('numIn',e);status('문항 연결을 확인했어요.')});lr.append(lb);card.append(lr)}
+    if(e.linkState==='review'){h.append(el('span','chip t-est','문항 연결 확인 필요'));card.append(el('p','note',e.linkReason||(e.question?'AI가 이 자료의 문항을 확신하지 못했어요.':'어느 문항의 자료인지 찾지 못했어요.')));const lr=el('div','row'),lb=el('button','lk',e.question?`${qLabel(e.question)} 문항이 맞아요`:'문항 없는 자료가 맞아요');lb.type='button';lb.addEventListener('click',()=>{if(busy)return;e.linkState='ok';result.cur=e;render();focusOn('numIn',e);status('문항 연결을 확인했어요.')});lr.append(lb);card.append(lr)}
     if(e.recheck)card.append(el('p','warn','문항이 바뀌었어요. 정답 누설 판단은 이전 문항 기준이라 자동 승인을 풀었으니, 문장을 다시 확인하고 승인해 주세요.'));
     if(g.length>1)card.append(numEditor([e],'이 자료만 다른 문항으로'));
     if(isF(e)){const fb=el('div','s'+(e.confidence==='높음'?'':' leak'));const tp=el('div','row');tp.append(el('span','chip '+(e.confidence==='높음'?'t-shown':'t-est'),'인식 '+(e.confidence||'확인 필요')));fb.append(tp);
@@ -486,9 +546,9 @@ function render(){cancelPick();const out=$('out');out.replaceChildren();const su
       const fl=el('span','ok',e.fstate==='ok'?'승인됨':'');const mb=mathBox(e,()=>{e.fstate='ok';fl.textContent='수정함';updateFinal()});rl.before(mb);const fa=el('div','row');const fo=el('button',null,'승인');fo.type='button';fo.addEventListener('click',()=>{e.fstate='ok';fl.textContent='승인됨';updateFinal()});rd.addEventListener('input',()=>{e.reading=rd.textContent;e.fstate='ok';e.mathStale=!!e.mathml;mb._show();fl.textContent='수정함';updateFinal()});fa.append(fo,fl);fb.append(fa);if(e.latex){const pre=el('code','alt',e.latex);pre.style.display='block';pre.style.overflowWrap='anywhere';fb.append(fold(e,'openTex','LaTeX 코드',pre))}fb.append(mb._fold);card.append(fb);}
     const own=e.manual?[]:(e.sentences||[]).filter(s=>s.own);(e.sentences||[]).forEach(s=>{if(!own.includes(s))card.append(sentBox(s,e))});put(kind,card);
     if(own.length){const [oc]=kindCard('own');own.forEach(s=>oc.append(sentBox(s,e)));put('own',oc)}});
-    Object.keys(KINDS).forEach(k=>{if(!slots[k])return;const d=el('div','kgroup');d.append(el('h3',null,`${KINDS[k]} ${slots[k].length}개`),...slots[k]);sec.append(d)})});
+    Object.keys(KINDS).forEach(k=>{if(!slots[k])return;const d=el('div','kgroup');d.append(el('h3',null,`${KINDS[k]} ${slots[k].length}개`),...slots[k]);sec.append(d)});sec.append(doneBox(g))});
   if(result.notes)out.append(el('p','note','AI 메모: '+result.notes));
-  drawSum();updateFinal()}
+  drawSum()}
 
 function pageList(){return pdf?Object.keys(results).map(Number).filter(n=>results[n]&&results[n].elements).sort((a,b)=>a-b).map(n=>[n,results[n]]):(result?[[0,result]]:[])}
 function okSents(e){return (e.sentences||[]).filter(s=>s.state==='ok'||s.state==='edited').map(s=>s.text.trim()).filter(Boolean)}
@@ -529,7 +589,7 @@ $('mkFile').addEventListener('click',async()=>{if(busy)return;const msg=$('fileM
   finally{$('mkFile').disabled=busy}});
 $('copyFile').addEventListener('click',()=>copyText($('fileSrc').value,$('fileSrc'),$('copyFileMsg')));
 
-function updateFinal(){const lines=[];const pages=pageList();
+function updateFinal(){if(drawing)return;drawTabs();const lines=[];const pages=pageList();
   pages.forEach(([n,r])=>{if(r.error){lines.push(`[${n}쪽] 분석 실패 – 다시 분석 필요`);return}if(!r.elements.length){if(pdf)lines.push(`[${n}쪽] 설명할 그림·그래프·표·수식 없음`);return}groupQ(r.elements).forEach(g=>{const notes=qNotes(g).map(x=>x+' · ').join('');g.forEach(e=>{const ss=okSents(e);if(e.reading&&e.fstate==='ok')ss.unshift(e.reading.trim()+(e.latex?` (LaTeX: ${e.latex})`:''));if(!ss.length)return;lines.push(`[${pdf?n+'쪽 · ':''}${e.question?qLabel(e.question)+' · ':''}${notes}${e.type||'그림'}${e.linkState==='review'?' · 문항 연결 확인 필요':''}] `+ss.join(' '))})})});
   const els=pages.flatMap(([,r])=>r.elements),ns=els.flatMap(e=>e.sentences||[]).filter(s=>s.state==='review'&&s.text.trim()).length,nf=els.filter(e=>isF(e)&&e.fstate==='review').length;
   $('pending').hidden=!ns&&!nf;$('pending').textContent=`승인 대기 ${[ns&&`문장 ${ns}개`,nf&&`수식 ${nf}개`].filter(Boolean).join(', ')}는 아직 빠져 있어요`;
