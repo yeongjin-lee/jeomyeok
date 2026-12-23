@@ -237,6 +237,19 @@ button[aria-expanded=true]{background:var(--gs);border-color:var(--g);color:var(
 #qNext::after{content:" ›";content:" ›" / ""}
 
 /* 아래: 미리보기와 내보내기 */
+.rsum{background:var(--bg);border-top:1px solid var(--line);padding:16px}
+.rcard{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px 16px;display:grid;gap:10px}
+.rcard .rh{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:baseline}
+.rcard h2{font-size:14px}
+.rcard dl{margin:0;display:grid;grid-template-columns:minmax(0,2.2fr) repeat(5,minmax(0,1fr));gap:12px 20px}
+.rcard dl>div{border-left:1px solid var(--line);padding-left:12px}
+.rcard dl>div:first-child{border:0;padding:0}
+.rcard dt{font-size:12.5px;color:var(--mute)}
+.rcard dd{margin:0}
+.rcard .num1{font-size:20px;font-weight:700;line-height:1.4}
+.rcard .sub1{font-size:12.5px;color:var(--mute)}
+.rcard .fin{color:var(--ok);font-weight:700}
+.rcard.all{background:light-dark(#F0FAF3,#12291b);border-color:var(--ok);box-shadow:inset 0 0 0 1px var(--ok)}
 .preview{background:var(--panel);border-top:1px solid var(--line);padding:12px 16px;display:grid;gap:8px}
 .preview h2{font-size:14px}
 .preview .phead{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
@@ -269,6 +282,9 @@ html{scroll-padding:0}
 .plist,.stage{overflow:visible}
 .picking canvas{max-height:calc(100dvh - 150px)}
 .ctl .fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+.rcard dl{grid-template-columns:repeat(2,minmax(0,1fr))}
+.rcard dl>div{border:0;padding:0}
+.rcard dl>div:first-child{grid-column:1/-1}
 }
 @media(max-width:640px){
 .bar{flex-wrap:wrap}.crumb{flex:1 1 100%}.bact{flex:1 1 100%;flex-wrap:wrap}
@@ -371,6 +387,10 @@ html{scroll-padding:0}
   </section>
 </main>
 
+<section class="rsum" aria-labelledby="rsHead"><div class="rcard" id="rcard">
+  <div class="rh"><h2 id="rsHead">검토 요약</h2><span class="fin" id="rsFin" hidden>✓ 모든 문항 검토 완료</span><span class="sub1" id="rsNote"></span></div>
+  <dl id="rsList"></dl>
+</div></section>
 <section class="preview" id="preview" aria-labelledby="pvHead" hidden>
   <div class="phead"><h2 id="pvHead">텍스트 미리보기 (읽기 텍스트 + LaTeX)</h2>
     <div class="seg" role="group" aria-label="미리보기 범위"><button type="button" id="scopeOne" aria-pressed="false">이 문항만</button><button type="button" id="scopeAll" aria-pressed="true">전체</button></div>
@@ -436,6 +456,17 @@ const demoPdf={numPages:DEMO_PAGES.length,getPage:async n=>({getViewport:({scale
 
 function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
 function status(t){$('status').textContent=t}
+// ---- 검토 요약: 지금 자료의 모든 쪽을 센다. 직접 추가한 문장은 AI가 쓴 것이 아니라서 뺀다
+let startedAt=null,doneAt=null,sumSig='';
+function sumStats(){const els=pageList().flatMap(([,r])=>r.elements),ss=els.flatMap(e=>e.sentences||[]).filter(s=>!s.own),fs=els.filter(isF),gs=allGroups(),st=k=>ss.filter(s=>s.state===k).length,wait=a=>a.filter(s=>s.state==='review').length;
+  // 경고와 추정은 AI가 처음 표시한 것을 센다. 고치거나 다시 검사해도 줄지 않는다
+  const leak=ss.filter(s=>s.orig?.leak||s.leak),est=ss.filter(s=>(s.orig?.tag??s.tag)==='시각적 추정'),asIs=fs.filter(e=>!e.ftouched&&approved(e.fstate));
+  return {ai:ss.length,auto:st('auto'),ok:st('ok'),edited:st('edited'),removed:st('removed'),review:st('review'),leak:leak.length,leakWait:wait(leak),est:est.length,estWait:wait(est),math:fs.length,asIs:asIs.length,asIsAuto:asIs.filter(e=>e.fstate==='auto').length,q:gs.length,done:gs.filter(doneOf).length,left:pdf?Array.from({length:pageCount},(_,i)=>results[i+1]).filter(r=>!r?.elements||r.error).length:0}}
+function drawReview(){const n=sumStats(),all=n.q>0&&n.done===n.q;if(!startedAt||!all)doneAt=null;else doneAt??=Date.now();
+  const min=startedAt?Math.floor(((doneAt??Date.now())-startedAt)/60000):null,time=min==null?'시작 전':min?`${min}분`:'1분 미만',sig=JSON.stringify([n,time]);if(sig===sumSig)return;sumSig=sig;
+  $('rcard').classList.toggle('all',all);$('rsFin').hidden=!all;$('rsNote').textContent=(pdf?'전체 쪽 기준':'이 자료 기준')+(n.left?` · 분석하지 않은 쪽 ${n.left}개는 빠져 있어요`:'');
+  $('rsList').replaceChildren(...[['AI가 쓴 문장',n.ai+'개',`자동 승인 ${n.auto} · 승인함 ${n.ok} · 수정함 ${n.edited} · 제외함 ${n.removed} · 검토 전 ${n.review}`],['정답 누설 경고',n.leak+'개',`검토 전 ${n.leakWait}`],['시각적 추정',n.est+'개',`검토 전 ${n.estWait}`],['수식',n.math+'개',`고치지 않고 승인 ${n.asIs}`+(n.asIsAuto?` (자동 ${n.asIsAuto})`:'')],['문항',n.q+'개',`검토 완료 ${n.done}`],['경과 시간',time,doneAt?'검토 완료까지':startedAt?'파일 열기·분석 시작부터':'파일을 열거나 분석하면 재요']].map(([k,v,t])=>{const d=el('div');d.append(el('dt',null,k),el('dd','num1',v),el('dd','sub1',t));return d}))}
+setInterval(drawReview,10000);
 function setBusy(v){busy=v;['run','runAll','cmp','file','demo','sheetOpen','sheetGet','saveJson','prev','next','mkFile','home','bandKey'].forEach(i=>$(i).disabled=v);document.querySelectorAll('#out .lk').forEach(b=>b.disabled=v);if(v)cancelPick();drawTabs()}
 function key(){return pdf?pageNo:'img'}
 
@@ -446,8 +477,8 @@ function drawList(){drawTabs()}
 
 $('file').addEventListener('change',e=>{const f=e.target.files[0];if(f)openFile(f)});
 let isSheet=false;
-async function openFile(f){cancelPick();isSheet=false;status('파일을 여는 중이에요…');try{isDemo=false;for(const k in results)delete results[k];result=null;docName=$('docTitle').value=f.name.replace(/\.[^.]+$/,'')||'문제집';$('fileBox').hidden=true;$('fileSrc').value=$('fileMsg').textContent='';$('answer').value='';$('out').replaceChildren();$('sum').replaceChildren();$('cmpOut').replaceChildren();updateFinal();if(f.type==='application/pdf'){if(!window.pdfjsLib)throw new Error('PDF 도구를 불러오지 못했어요. 페이지를 이미지로 캡처해서 올려 주세요.');pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;pageCount=pdf.numPages;await show(1)}else{pdf=null;const url=URL.createObjectURL(f);await new Promise((res,rej)=>{const img=new Image();img.onload=()=>{const s=Math.min(1,1600/Math.max(img.width,img.height));cv.width=Math.round(img.width*s);cv.height=Math.round(img.height*s);ctx.drawImage(img,0,0,cv.width,cv.height);URL.revokeObjectURL(url);res()};img.onerror=rej;img.src=url});$('pinfo').textContent='원본 이미지';result=null;$('out').replaceChildren();$('sum').replaceChildren();drawList()}
-  $('cmpOut').replaceChildren();$('sampleNote').hidden=true;updateFinal();status(pdf?`${pageCount}쪽짜리 PDF예요. "전체 페이지 분석"으로 한 번에 보거나, 페이지를 골라 "이 페이지 분석"을 누르세요.`:'"이 페이지 분석"을 누르세요.');return true}catch(err){status('파일을 열지 못했어요: '+err.message);return false}}
+async function openFile(f){cancelPick();isSheet=false;startedAt=null;status('파일을 여는 중이에요…');try{isDemo=false;for(const k in results)delete results[k];result=null;docName=$('docTitle').value=f.name.replace(/\.[^.]+$/,'')||'문제집';$('fileBox').hidden=true;$('fileSrc').value=$('fileMsg').textContent='';$('answer').value='';$('out').replaceChildren();$('sum').replaceChildren();$('cmpOut').replaceChildren();updateFinal();if(f.type==='application/pdf'){if(!window.pdfjsLib)throw new Error('PDF 도구를 불러오지 못했어요. 페이지를 이미지로 캡처해서 올려 주세요.');pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;pageCount=pdf.numPages;await show(1)}else{pdf=null;const url=URL.createObjectURL(f);await new Promise((res,rej)=>{const img=new Image();img.onload=()=>{const s=Math.min(1,1600/Math.max(img.width,img.height));cv.width=Math.round(img.width*s);cv.height=Math.round(img.height*s);ctx.drawImage(img,0,0,cv.width,cv.height);URL.revokeObjectURL(url);res()};img.onerror=rej;img.src=url});$('pinfo').textContent='원본 이미지';result=null;$('out').replaceChildren();$('sum').replaceChildren();drawList()}
+  $('cmpOut').replaceChildren();$('sampleNote').hidden=true;startedAt=Date.now();updateFinal();status(pdf?`${pageCount}쪽짜리 PDF예요. "전체 페이지 분석"으로 한 번에 보거나, 페이지를 골라 "이 페이지 분석"을 누르세요.`:'"이 페이지 분석"을 누르세요.');return true}catch(err){status('파일을 열지 못했어요: '+err.message);return false}}
 
 // ---- 테스트 문제지: 아래쪽 #sheetPdf에 base64로 들어 있다
 const SHEET='점역 도우미 테스트 문제지',SHEET_ANS='1번 답 (2, -3) / 2번 답 a<0, p>0, q>0 / 3번 답 6 / 4번 답 ㄱ, ㄷ / 5번 답 (2, -3) / 6번 답 27';
@@ -460,7 +491,7 @@ $('sheetGet').addEventListener('click',()=>{if(!busy)saveFile({btn:$('sheetGet')
 
 $('prev').addEventListener('click',()=>{if(pdf&&pageNo>1)show(pageNo-1)});
 $('next').addEventListener('click',()=>{if(pdf&&pageNo<pageCount)show(pageNo+1)});
-async function loadDemo(ans){cancelPick();isSheet=false;pdf=demoPdf;pageCount=demoPdf.numPages;isDemo=true;for(const k in results)delete results[k];$('file').value='';docName=$('docTitle').value='예시 문항';$('fileBox').hidden=true;$('fileSrc').value=$('fileMsg').textContent='';$('answer').value=ans;DEMO_PAGES.forEach(([,r],i)=>results[i+1]=initStates(JSON.parse(JSON.stringify(r)),'workbook'));await show(1);$('sampleNote').hidden=false}
+async function loadDemo(ans){cancelPick();isSheet=false;startedAt=null;pdf=demoPdf;pageCount=demoPdf.numPages;isDemo=true;for(const k in results)delete results[k];$('file').value='';docName=$('docTitle').value='예시 문항';$('fileBox').hidden=true;$('fileSrc').value=$('fileMsg').textContent='';$('answer').value=ans;DEMO_PAGES.forEach(([,r],i)=>results[i+1]=initStates(JSON.parse(JSON.stringify(r)),'workbook'));await show(1);$('sampleNote').hidden=false}
 $('demo').addEventListener('click',async()=>{await loadDemo('4');status(noAI()?'예시 문항이에요. 결과를 고치고 승인해 보세요.':'예시 문항이에요. "이 페이지 분석"을 누르면 AI가 새로 분석해요.')});
 
 function pageBlob(){return new Promise(r=>cv.toBlob(r,'image/png'))}
@@ -587,11 +618,11 @@ async function analyzeCurrent(){const mode=$('mode').value;const r=await ask(bui
 // AI가 준 그대로의 결과를 따로 보관한다. 화면에서 고친 내용은 여기에 섞이지 않는다
 function keepRaw(r,mode,date){const raw=JSON.parse(JSON.stringify({elements:r.elements,notes:r.notes||''}));return Object.assign(initStates(r,mode),{raw,date})}
 
-$('run').addEventListener('click',async()=>{if(busy||needKey())return;setPanel('setPanel',false);setBusy(true);status('AI가 그림을 읽고 설명을 만드는 중이에요… (30초~1분 정도 걸려요)');
+$('run').addEventListener('click',async()=>{if(busy||needKey())return;startedAt??=Date.now();setPanel('setPanel',false);setBusy(true);status('AI가 그림을 읽고 설명을 만드는 중이에요… (30초~1분 정도 걸려요)');
   try{const r=await analyzeCurrent();results[key()]=r;result=r;$('sampleNote').hidden=true;render();drawList();status(r.elements.length?`분석 완료: 그림·자료 ${r.elements.length}개를 찾았어요. 노란·빨간 태그가 붙은 문장만 검토하세요.`:'분석 완료: 이 페이지에는 설명할 그림·그래프·표·수식이 없어요.')}
   catch(err){status('분석하지 못했어요: '+errMsg(err))}finally{setBusy(false)}});
 
-$('runAll').addEventListener('click',async()=>{if(busy||needKey())return;setPanel('setPanel',false);if(!pdf){$('run').click();return}setBusy(true);const start=pageNo;let done=0,none=0,fig=0,fail=0,stopped='';
+$('runAll').addEventListener('click',async()=>{if(busy||needKey())return;startedAt??=Date.now();setPanel('setPanel',false);if(!pdf){$('run').click();return}setBusy(true);const start=pageNo;let done=0,none=0,fig=0,fail=0,stopped='';
   try{for(let i=1;i<=pageCount;i++){if(results[i]&&!results[i].error&&results[i]!=='busy'&&!results[i].demo&&!results[i].saved){done++;continue}results[i]='busy';drawList();status(`${i} / ${pageCount}쪽 분석 중이에요…`);try{await renderPdfPage(i);pageNo=i;const r=await analyzeCurrent();results[i]=r;r.elements.length?fig++:none++}catch(err){results[i]={error:errMsg(err),elements:[]};fail++;if(err?.stop||err?.code==='rate_limited'||err?.code==='not_granted'){stopped=`${i}쪽에서 멈췄어요: ${errMsg(err)} "전체 페이지 분석"을 다시 누르면 남은 페이지부터 이어서 해요.`;break}}done++;drawList()}
     status(stopped||`전체 분석 완료: 그림이 있는 페이지 ${fig}쪽, 그림 없는 페이지 ${none}쪽${fail?`, 실패 ${fail}쪽`:''}. 페이지 버튼을 눌러 결과를 보세요.`)}
   finally{setBusy(false);await show(start)}});
@@ -693,7 +724,7 @@ function drawTabs(){const ss=secs(),box=$('plist'),i=curIdx(),all=allGroups(),m=
       p.rows.forEach((q,k)=>{const b=el('button','qr r-'+q.c+(p.here?' here':'')),dot=el('span','dot');b.type='button';b.disabled=p.dis&&!p.here;b.dataset.key=p.n+':'+k;dot.setAttribute('aria-hidden','true');b.append(dot,el('b',null,q.name),el('small',null,q.t));if(q.dup)b.append(el('small','dup','번호 중복'));if(q.sel)b.setAttribute('aria-current','true');if(p.here)b.setAttribute('aria-controls','qp'+k);b.addEventListener('click',()=>openQ(p.n,k));d.append(b)});return d}));
     box.scrollTop=top;if(fk)[...box.querySelectorAll('button')].find(b=>b.dataset.key===fk)?.focus({preventScroll:true});
     const s=box.querySelector('.qr[aria-current]');if(s){const a=s.getBoundingClientRect(),b=box.getBoundingClientRect();if(a.top<b.top)box.scrollTop-=b.top-a.top+30;else if(a.bottom>b.bottom)box.scrollTop+=a.bottom-b.bottom+8}}
-  ss.forEach((s,k)=>s.id='qp'+k);drawBoxes();drawBar();drawDone();
+  ss.forEach((s,k)=>s.id='qp'+k);drawReview();drawBoxes();drawBar();drawDone();
   $('qPrev').disabled=!(i>0||(!busy&&nextPage(-1)));$('qNext').disabled=!(i<ss.length-1||(!busy&&nextPage(1)))}
 async function openQ(n,k){if(pdf&&results[n]!==result){if(busy)return;await show(n)}goQ(k)}
 function drawBar(){$('barName').textContent=$('barName').title=$('docTitle').value.trim()||docName;$('barPage').textContent=pdf?pageNo+'쪽':'이미지'}
